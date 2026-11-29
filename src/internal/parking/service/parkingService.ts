@@ -5,6 +5,7 @@ import {
 } from "internal/shared/auth/authContext";
 import type { SlotStatus } from "theme/slotStatusTokens";
 import {
+  AuthorizationError,
   ConflictError,
   RepositoryError,
   ValidationError,
@@ -755,7 +756,13 @@ export function createParkingService(
           photoPath: newPath,
         });
       } catch (error) {
-        if (newPath) {
+        // 只有确定数据库未更新时才补偿；连接中断可能发生在提交之后。
+        if (
+          newPath &&
+          (error instanceof ConflictError ||
+            error instanceof ValidationError ||
+            error instanceof AuthorizationError)
+        ) {
           try {
             await repository.deletePlatePhoto(newPath);
           } catch {

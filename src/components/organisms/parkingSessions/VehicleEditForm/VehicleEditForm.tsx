@@ -121,12 +121,12 @@ export function VehicleEditForm({
       </Stack>
       <form
         action={(data) => {
-          if (!hasIdentity) {
-            setIdentityError(true);
-            return;
-          }
           if (!photo && !storyPhoto && capture.recognitionStatus !== "idle") {
             setPhotoError(true);
+            return;
+          }
+          if (!hasIdentity) {
+            setIdentityError(true);
             return;
           }
           setPhotoError(false);

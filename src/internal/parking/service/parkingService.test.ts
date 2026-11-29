@@ -2,6 +2,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
+import { ConflictError, RepositoryError } from "internal/shared/errors/appError";
+
 import type {
   ParkingRepository,
   SlotFactsRows,
@@ -1595,13 +1597,23 @@ describe("updatePresentVehicle", () => {
 
   it("RPC 失败清理本次新照片并保留原错误", async () => {
     const { service, repository } = makeService(makeRows());
-    const error = new Error("RPC failed");
+    const error = new ConflictError("plate_present", "车牌已在场");
     vi.mocked(repository.updateSessionVehicle).mockRejectedValue(error);
     await expect(
       service.updatePresentVehicle({ ...input, photo: jpeg() }, now),
     ).rejects.toBe(error);
     const [path] = vi.mocked(repository.uploadPlatePhoto).mock.calls[0];
     expect(repository.deletePlatePhoto).toHaveBeenCalledWith(path);
+  });
+
+  it("数据库提交结果不明确时保留新照片，避免破坏仅照片记录", async () => {
+    const { service, repository } = makeService(makeRows());
+    const error = new RepositoryError("parking_unavailable", "暂时无法保存");
+    vi.mocked(repository.updateSessionVehicle).mockRejectedValue(error);
+    await expect(
+      service.updatePresentVehicle({ ...input, photo: jpeg() }, now),
+    ).rejects.toBe(error);
+    expect(repository.deletePlatePhoto).not.toHaveBeenCalled();
   });
 
   it("旧照片清理失败不影响保存", async () => {

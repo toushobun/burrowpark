@@ -47,9 +47,9 @@ select is(public.update_session_vehicle(
  '2026/11/00000000-0000-4000-8000-000000000081.jpg','换照片返回旧路径');
 select is((select photo_path from public.parking_sessions where slot_code='vehicle-1'),
  '2026/11/00000000-0000-4000-8000-000000000082.jpg','新照片路径已保存');
-select throws_ok($select public.update_session_vehicle(
+select throws_ok($$select public.update_session_vehicle(
  (select id from public.parking_sessions where slot_code='vehicle-2'),
- '辽A82001',null,'2026/11/00000000-0000-4000-8000-000000000082.jpg')$,
+ '辽A82001',null,'2026/11/00000000-0000-4000-8000-000000000082.jpg')$$,
  'P0001','车辆信息无效','不能绑定其他停车记录的照片');
 update public.parking_sessions set left_at=now() where slot_code='vehicle-1';
 select throws_ok($$select public.update_session_vehicle(

@@ -546,7 +546,9 @@ export function createParkingRepository(
           p_session_id: input.sessionId,
           p_plate: input.plate ?? "",
           p_phone: input.phone ?? "",
-          ...(input.photoPath !== null ? { p_photo_path: input.photoPath } : {}),
+          ...(input.photoPath !== null
+            ? { p_photo_path: input.photoPath }
+            : {}),
         });
         if (error)
           return throwVehicleMutationError("updateSessionVehicle", error);

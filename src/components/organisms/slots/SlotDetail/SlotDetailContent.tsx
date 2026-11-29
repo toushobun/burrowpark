@@ -88,7 +88,10 @@ export async function SlotDetailContent({
                 ),
                 renew: <RenewForm action={renewAction} form={renew} />,
                 vehicle: (
-                  <VehicleEditForm detail={detail} action={updateVehicleAction} />
+                  <VehicleEditForm
+                    detail={detail}
+                    action={updateVehicleAction}
+                  />
                 ),
                 "lease/new": (
                   <LeaseForm

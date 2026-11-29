@@ -84,6 +84,22 @@ describe("VehicleEditForm", () => {
     expect(screen.queryByRole("button", { name: "删除照片" })).toBeNull();
   });
 
+  it("保留旧照片时可以清空车牌和手机号，不提交新照片", async () => {
+    renderForm({ plate: "辽A12345", photoUrl: "https://example.com/photo.jpg" });
+    fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "手机号" }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    const data = action.mock.calls[0][1];
+    expect(data.get("plate")).toBe("");
+    expect(data.get("phone")).toBe("");
+    expect(data.has("photo")).toBe(false);
+  });
+
   it("保存新照片时表单包含 JPEG 文件", async () => {
     const { container } = renderForm();
     choosePhoto(container);
