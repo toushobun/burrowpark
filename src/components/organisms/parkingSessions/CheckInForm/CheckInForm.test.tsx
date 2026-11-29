@@ -82,9 +82,7 @@ describe("CheckInForm", () => {
     renderForm();
     expect(screen.getByRole("button", { name: "酒店客" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "临停" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "免费（装卸）" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "免费" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "长租" })).toBeNull();
   });
 

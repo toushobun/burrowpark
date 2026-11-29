@@ -20,7 +20,7 @@ describe("MonthlyStats", () => {
     expect(screen.getByText("1234.00 元")).toBeInTheDocument();
     expect(screen.getByText("本月进场 8 车次")).toBeInTheDocument();
     expect(screen.getByText("现金").parentElement).toHaveTextContent("0.00 元");
-    expect(screen.queryByText("免费（装卸）")).toBeNull();
+    expect(screen.queryByText("免费")).toBeNull();
     expect(screen.getByText("粤B·12345", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("张女士", { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "上个月" })).toHaveAttribute(
@@ -55,8 +55,6 @@ describe("MonthlyStats", () => {
       ...populatedStats,
       byBillingType: { ...populatedStats.byBillingType, free: 100 },
     });
-    expect(screen.getByText("免费（装卸）").parentElement).toHaveTextContent(
-      "1.00 元",
-    );
+    expect(screen.getByText("免费").parentElement).toHaveTextContent("1.00 元");
   });
 });
