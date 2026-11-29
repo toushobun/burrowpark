@@ -12,6 +12,7 @@ import { checkInAction } from "internal/parking/adapter/next/checkInActions";
 import { checkOutAction } from "internal/parking/adapter/next/checkOutActions";
 import { loadSlotDetail } from "internal/parking/adapter/next/loadSlotDetail";
 import { renewAction } from "internal/parking/adapter/next/renewActions";
+import { updateVehicleAction } from "internal/parking/adapter/next/vehicleActions";
 import {
   createLeaseAction,
   editLeaseAction,
@@ -24,6 +25,7 @@ import { ReminderRefresh } from "organisms/slots/SlotReminders/ReminderRefresh";
 import { CheckInForm } from "organisms/parkingSessions/CheckInForm/CheckInForm";
 import { CheckOutForm } from "organisms/parkingSessions/CheckOutForm/CheckOutForm";
 import { RenewForm } from "organisms/parkingSessions/RenewForm/RenewForm";
+import { VehicleEditForm } from "organisms/parkingSessions/VehicleEditForm/VehicleEditForm";
 import { LeaseForm } from "organisms/slots/LeaseForm/LeaseForm";
 import { SlotDetail } from "./SlotDetail";
 
@@ -85,6 +87,9 @@ export async function SlotDetailContent({
                   <CheckOutForm action={checkOutAction} form={checkOut} />
                 ),
                 renew: <RenewForm action={renewAction} form={renew} />,
+                vehicle: (
+                  <VehicleEditForm detail={detail} action={updateVehicleAction} />
+                ),
                 "lease/new": (
                   <LeaseForm
                     mode="create"

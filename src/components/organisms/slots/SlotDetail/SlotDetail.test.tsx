@@ -51,6 +51,18 @@ function expectActions(expected: string[]) {
 
 describe("SlotDetail", () => {
   beforeEach(() => push.mockClear());
+  it("在场车辆显示修改入口，空闲车位不显示", () => {
+    const { rerender } = renderDetail(privateBorrowedDetail);
+    expect(screen.getByRole("link", { name: "修改车牌 / 照片" })).toHaveAttribute(
+      "href",
+      "/slots/7/vehicle",
+    );
+    rerender(<SlotDetail detail={emptyDetail} display={detailDisplay} />);
+    expect(
+      screen.queryByRole("link", { name: "修改车牌 / 照片" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("车位不存在时仅显示提示，返回入口由页面骨架提供", () => {
     renderDetail(null);
     expect(screen.getByText("没有这个车位")).toBeInTheDocument();

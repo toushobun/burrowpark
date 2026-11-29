@@ -19,7 +19,6 @@ import {
   checkInText,
   paymentMethodLabels,
 } from "config/checkInText";
-import { commonText } from "config/commonText";
 import { billingTypeLabels } from "config/slotDetailText";
 import type { CheckInFormData, ParkingBillingType } from "internal/parking";
 import {
@@ -35,7 +34,7 @@ import { FailureFeedbackDialog } from "molecules/feedback/FailureFeedbackDialog/
 import { useSlotOperationPending } from "organisms/slots/SlotOperationDialog/slotOperationDialogContext";
 import { designTokens } from "theme/designTokens";
 
-import { PlatePhotoInput } from "../PlatePhotoInput/PlatePhotoInput";
+import { VehicleIdentityFields } from "../VehicleIdentityFields";
 import {
   usePlatePhotoInput,
   type PlatePhotoStory,
@@ -182,23 +181,13 @@ export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
                     {checkInText.hasReservation}
                   </Typography>
                 )}
-                <Stack spacing={1.5}>
-                  <PlatePhotoInput
-                    capture={capture}
-                    disabled={isPending}
-                    label={checkInText.plate}
-                    purpose="checkin"
-                  />
-                  <TextField
-                    fullWidth
-                    label={commonText.phone}
-                    name="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    slotProps={{ htmlInput: { maxLength: 21 } }}
-                  />
-                </Stack>
+                <VehicleIdentityFields
+                  capture={capture}
+                  disabled={isPending}
+                  phone={phone}
+                  onPhoneChange={setPhone}
+                  purpose="checkin"
+                />
                 <Stack spacing={1.5}>
                   <Typography component="h3" variant="h6">
                     {checkInText.billingType}

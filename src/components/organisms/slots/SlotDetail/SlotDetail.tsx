@@ -1,5 +1,6 @@
 "use client";
 
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -37,7 +38,11 @@ import { OperationRedirecting } from "molecules/feedback/OperationRedirecting/Op
 import { useOperationFeedback } from "providers/OperationFeedbackProvider";
 import { designTokens } from "theme/designTokens";
 
-import { useSlotOperationPending } from "../SlotOperationDialog/slotOperationDialogContext";
+import { OperationToast } from "../OperationToast/OperationToast";
+import {
+  useSlotOperationPending,
+  VehicleEditReturnContext,
+} from "../SlotOperationDialog/slotOperationDialogContext";
 
 export type SlotDetailDisplay = {
   enteredAt: string | null;
@@ -64,7 +69,8 @@ type SlotDetailStep =
   | "renew"
   | "check-out"
   | "lease/new"
-  | "lease/edit";
+  | "lease/edit"
+  | "vehicle";
 
 export type SlotDetailModalForms = Partial<Record<SlotDetailStep, ReactNode>>;
 
@@ -124,7 +130,8 @@ export function SlotDetail({
 }: SlotDetailProps) {
   const router = useRouter();
   const inModal = Boolean(modalForms);
-  const { showNotice } = useOperationFeedback();
+  const { showNotice, notice, sequence, dismissNotice } =
+    useOperationFeedback();
   const redirectedOperation = useRef<string | null>(null);
   const redirectedReservation = useRef<string | null>(null);
   const [reserveOpen, setReserveOpen] = useState(false);
@@ -328,7 +335,9 @@ export function SlotDetail({
   if (modalForms && modalStep) {
     return (
       <Stack spacing={2}>
-        {modalForms[modalStep]}
+        <VehicleEditReturnContext.Provider value={() => setModalStep(null)}>
+          {modalForms[modalStep]}
+        </VehicleEditReturnContext.Provider>
         <Button
           fullWidth
           disabled={dialog?.pending}
@@ -336,7 +345,9 @@ export function SlotDetail({
           sx={buttonSx}
           onClick={() => setModalStep(null)}
         >
-          {slotDetailText.backToActions}
+          {modalStep === "vehicle"
+            ? commonText.back
+            : slotDetailText.backToActions}
         </Button>
       </Stack>
     );
@@ -539,6 +550,21 @@ export function SlotDetail({
               {label}
             </Button>
           ))}
+          {vehicle?.sessionId && (
+            <Button
+              component={Link}
+              fullWidth
+              href={`/slots/${detail.code}/vehicle`}
+              disabled={detailPending}
+              onClick={(event) => openOperation(event, "vehicle")}
+              size="large"
+              startIcon={<EditOutlinedIcon />}
+              sx={buttonSx}
+              variant="outlined"
+            >
+              {slotDetailText.editVehicle}
+            </Button>
+          )}
           {showReserve && (
             <Button
               fullWidth
@@ -747,6 +773,15 @@ export function SlotDetail({
           </DialogActions>
         </form>
       </Dialog>
+      {notice?.kind === "vehicle" &&
+        notice.code === detail.code &&
+        notice.id === vehicle?.sessionId && (
+          <OperationToast
+            key={sequence}
+            notice={notice}
+            onDismiss={dismissNotice}
+          />
+        )}
       <FailureFeedbackDialog state={errorState} />
     </Stack>
   );

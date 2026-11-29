@@ -114,6 +114,12 @@ export interface ParkingRepository {
     slotCode?: string;
   }): Promise<RecordLeasePayment[]>;
   correctSessionPlate(id: string, plate: string): Promise<void>;
+  updateSessionVehicle(input: {
+    sessionId: string;
+    plate: string | null;
+    phone: string | null;
+    photoPath: string | null;
+  }): Promise<string | null>;
   correctPayment(
     id: string,
     cents: number,
@@ -208,6 +214,27 @@ export function createParkingRepository(
       "parking_unavailable",
       parkingMessages.unavailable,
     );
+  }
+
+  function throwVehicleMutationError(
+    operation: string,
+    error: RpcErrorLike,
+  ): never {
+    const code = findRpcBusinessError(error, {
+      PLATE_PRESENT: "plate_present",
+      SESSION_UNAVAILABLE: "session_unavailable",
+      INVALID_INPUT: "invalid_input",
+      FAMILY_REQUIRED: "family_required",
+    });
+    if (code === "plate_present" || isRpcUniqueViolation(error))
+      throw plateOccupiedError(error.hint);
+    if (code === "family_required")
+      throw new AuthorizationError(code, parkingMessages.invalidInput);
+    if (code === "session_unavailable" || code === "invalid_input")
+      throw new ValidationError(code, parkingMessages.invalidInput);
+    const conflict = toConcurrentModificationError(error, logger, operation);
+    if (conflict) throw conflict;
+    return fail(operation, error);
   }
 
   function photoFailure(operation: string, error: unknown): never {
@@ -507,28 +534,26 @@ export function createParkingRepository(
           p_plate: plate,
         });
         if (!error) return;
-        const code = findRpcBusinessError(error, {
-          PLATE_PRESENT: "plate_present",
-          SESSION_UNAVAILABLE: "session_unavailable",
-          INVALID_INPUT: "invalid_input",
-          FAMILY_REQUIRED: "family_required",
-        });
-        if (code === "plate_present" || isRpcUniqueViolation(error))
-          throw plateOccupiedError(error.hint);
-        if (code === "family_required")
-          throw new AuthorizationError(code, parkingMessages.invalidInput);
-        if (code === "session_unavailable" || code === "invalid_input")
-          throw new ValidationError(code, parkingMessages.invalidInput);
-        const conflict = toConcurrentModificationError(
-          error,
-          logger,
-          "correctSessionPlate",
-        );
-        if (conflict) throw conflict;
-        return fail("correctSessionPlate", error);
+        return throwVehicleMutationError("correctSessionPlate", error);
       } catch (error) {
         if (error instanceof AppError) throw error;
         return fail("correctSessionPlate", error);
+      }
+    },
+    async updateSessionVehicle(input) {
+      try {
+        const { data, error } = await supabase.rpc("update_session_vehicle", {
+          p_session_id: input.sessionId,
+          p_plate: input.plate ?? "",
+          p_phone: input.phone ?? "",
+          ...(input.photoPath !== null ? { p_photo_path: input.photoPath } : {}),
+        });
+        if (error)
+          return throwVehicleMutationError("updateSessionVehicle", error);
+        return data;
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        return fail("updateSessionVehicle", error);
       }
     },
     async correctPayment(id, cents, method) {

@@ -1170,3 +1170,45 @@ describe("历史记录 Repository", () => {
     ).rejects.toMatchObject({ code: "payment_locked" });
   });
 });
+
+describe("updateSessionVehicle", () => {
+  const input = {
+    sessionId: "00000000-0000-4000-8000-000000000001",
+    plate: "辽A12345",
+    phone: null,
+    photoPath: null,
+  };
+
+  it("返回被替换照片的路径", async () => {
+    const { client } = makeRpcClient({ data: "old.jpg", error: null });
+    await expect(
+      createParkingRepository(client, logger).updateSessionVehicle(input),
+    ).resolves.toBe("old.jpg");
+  });
+
+  it("占用车牌冲突显示受控车位名称", async () => {
+    const { client } = makeRpcClient({
+      data: null,
+      error: { code: "P0001", details: "PLATE_PRESENT", hint: "23号" },
+    });
+    await expect(
+      createParkingRepository(client, logger).updateSessionVehicle(input),
+    ).rejects.toMatchObject({
+      code: "plate_present",
+      message: "这辆车已经停在 23号了",
+    });
+  });
+
+  it.each(["SESSION_UNAVAILABLE", "INVALID_INPUT", "FAMILY_REQUIRED"])(
+    "将业务错误 %s 转为安全错误",
+    async (details) => {
+      const { client } = makeRpcClient({
+        data: null,
+        error: { code: "P0001", details },
+      });
+      await expect(
+        createParkingRepository(client, logger).updateSessionVehicle(input),
+      ).rejects.toMatchObject({ code: details.toLowerCase() });
+    },
+  );
+});

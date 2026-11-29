@@ -61,6 +61,7 @@ function makeService(rows: SlotFactsRows) {
     readSessionsByPlate: vi.fn().mockResolvedValue([]),
     readLeasePayments: vi.fn().mockResolvedValue([]),
     correctSessionPlate: vi.fn().mockResolvedValue(undefined),
+    updateSessionVehicle: vi.fn().mockResolvedValue(null),
     correctPayment: vi.fn().mockResolvedValue(undefined),
     deletePayment: vi.fn().mockResolvedValue(undefined),
     readMonthlyPayments: vi.fn().mockResolvedValue([]),
@@ -1553,5 +1554,72 @@ describe("记录查询与更正", () => {
     await expect(
       service.correctPayment({ ...value, amountYuan: "0" }),
     ).rejects.toThrow();
+  });
+});
+
+describe("updatePresentVehicle", () => {
+  const sessionId = "00000000-0000-4000-8000-000000000001";
+  const input = { sessionId, plate: "辽a·12345", phone: "" };
+  const jpeg = () =>
+    new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" });
+
+  it("规范化补录车牌并清空手机号", async () => {
+    const { service, repository } = makeService(makeRows());
+    await service.updatePresentVehicle(input, now);
+    expect(repository.updateSessionVehicle).toHaveBeenCalledWith({
+      sessionId,
+      plate: "辽A12345",
+      phone: null,
+      photoPath: null,
+    });
+    expect(repository.uploadPlatePhoto).not.toHaveBeenCalled();
+  });
+
+  it("换照先上传新路径再清理旧照片", async () => {
+    const { service, repository } = makeService(makeRows());
+    const oldPath = "2026/11/00000000-0000-4000-8000-000000000001.jpg";
+    vi.mocked(repository.updateSessionVehicle).mockResolvedValue(oldPath);
+    const photo = jpeg();
+    await service.updatePresentVehicle({ ...input, photo }, now);
+    const [newPath] = vi.mocked(repository.uploadPlatePhoto).mock.calls[0];
+    expect(newPath).not.toBe(oldPath);
+    expect(repository.uploadPlatePhoto).toHaveBeenCalledWith(newPath, photo);
+    expect(repository.updateSessionVehicle).toHaveBeenCalledWith({
+      sessionId,
+      plate: "辽A12345",
+      phone: null,
+      photoPath: newPath,
+    });
+    expect(repository.deletePlatePhoto).toHaveBeenCalledWith(oldPath);
+  });
+
+  it("RPC 失败清理本次新照片并保留原错误", async () => {
+    const { service, repository } = makeService(makeRows());
+    const error = new Error("RPC failed");
+    vi.mocked(repository.updateSessionVehicle).mockRejectedValue(error);
+    await expect(
+      service.updatePresentVehicle({ ...input, photo: jpeg() }, now),
+    ).rejects.toBe(error);
+    const [path] = vi.mocked(repository.uploadPlatePhoto).mock.calls[0];
+    expect(repository.deletePlatePhoto).toHaveBeenCalledWith(path);
+  });
+
+  it("旧照片清理失败不影响保存", async () => {
+    const { service, repository } = makeService(makeRows());
+    vi.mocked(repository.updateSessionVehicle).mockResolvedValue("old.jpg");
+    vi.mocked(repository.deletePlatePhoto).mockRejectedValue(new Error());
+    await expect(
+      service.updatePresentVehicle({ ...input, photo: jpeg() }, now),
+    ).resolves.toBeUndefined();
+  });
+
+  it("无效 JPEG 不上传且不更新记录", async () => {
+    const { service, repository } = makeService(makeRows());
+    const photo = new Blob(["not jpeg"], { type: "image/jpeg" });
+    await expect(
+      service.updatePresentVehicle({ ...input, photo }, now),
+    ).rejects.toMatchObject({ code: "vehicle_photo_invalid" });
+    expect(repository.uploadPlatePhoto).not.toHaveBeenCalled();
+    expect(repository.updateSessionVehicle).not.toHaveBeenCalled();
   });
 });
