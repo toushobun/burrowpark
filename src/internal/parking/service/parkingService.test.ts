@@ -2,7 +2,10 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { ConflictError, RepositoryError } from "internal/shared/errors/appError";
+import {
+  ConflictError,
+  RepositoryError,
+} from "internal/shared/errors/appError";
 
 import type {
   ParkingRepository,

@@ -85,7 +85,10 @@ describe("VehicleEditForm", () => {
   });
 
   it("保留旧照片时可以清空车牌和手机号，不提交新照片", async () => {
-    renderForm({ plate: "辽A12345", photoUrl: "https://example.com/photo.jpg" });
+    renderForm({
+      plate: "辽A12345",
+      photoUrl: "https://example.com/photo.jpg",
+    });
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "" },
     });
