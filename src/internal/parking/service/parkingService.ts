@@ -5,6 +5,7 @@ import {
 } from "internal/shared/auth/authContext";
 import type { SlotStatus } from "theme/slotStatusTokens";
 import {
+  AuthorizationError,
   ConflictError,
   RepositoryError,
   ValidationError,
@@ -13,6 +14,7 @@ import {
 import { parkingMessages } from "../errors";
 import type { RecordSession, RecordLeasePayment } from "../entity/records";
 import { buildPlatePhotoPath } from "../util/photoPath";
+import { readValidJpeg } from "../util/readValidJpeg";
 import {
   parseAmountCents,
   parseCheckInInput,
@@ -32,6 +34,7 @@ import {
   borrowExtensionSchema,
   borrowUndoSchema,
   parseParkingOperation,
+  updateVehicleInputSchema,
 } from "../schema";
 
 import type {
@@ -208,6 +211,7 @@ export interface ParkingService {
   getSlotDetail(code: string, now: Date): Promise<SlotDetail | null>;
   getCheckInForm(code: string, now: Date): Promise<CheckInFormData | null>;
   checkIn(input: unknown, now: Date): Promise<CheckInResult>;
+  updatePresentVehicle(input: unknown, now: Date): Promise<void>;
   undoCheckIn(sessionId: unknown): Promise<void>;
   getRenewForm(code: string, now: Date): Promise<RenewFormData | null>;
   renew(input: unknown): Promise<RenewalResult>;
@@ -659,24 +663,7 @@ export function createParkingService(
           ? calculateHotelCheckoutAt(now, value.days!, pricing)
           : null;
       const amountCents = hotel ? parseAmountCents(value.amountYuan!) : null;
-      let validPhoto: Blob | undefined;
-      if (value.photo) {
-        try {
-          const header = new Uint8Array(
-            await value.photo.slice(0, 3).arrayBuffer(),
-          );
-          if (
-            header.length === 3 &&
-            header[0] === 0xff &&
-            header[1] === 0xd8 &&
-            header[2] === 0xff
-          ) {
-            validPhoto = value.photo;
-          }
-        } catch {
-          // 无效附件不能作为唯一识别信息。
-        }
-      }
+      const validPhoto = await readValidJpeg(value.photo);
       const photoRequired = !value.plate && !value.phone;
       if (photoRequired && !validPhoto) {
         throw new ValidationError(
@@ -742,6 +729,55 @@ export function createParkingService(
         }
       }
       return { sessionId, plate: value.plate, photoSaved };
+    },
+
+    async updatePresentVehicle(input, now) {
+      await requireAuthenticatedUserId(getAuth);
+      const value = parseParkingOperation(updateVehicleInputSchema, input);
+      const photo = await readValidJpeg(value.photo);
+      if (value.photo && !photo) {
+        throw new ValidationError(
+          "vehicle_photo_invalid",
+          parkingMessages.requiredPhotoFailed,
+        );
+      }
+      const newPath = photo
+        ? buildPlatePhotoPath(now, crypto.randomUUID())
+        : null;
+      if (newPath && photo) {
+        await repository.uploadPlatePhoto(newPath, photo);
+      }
+      let oldPath: string | null;
+      try {
+        oldPath = await repository.updateSessionVehicle({
+          sessionId: value.sessionId,
+          plate: value.plate || null,
+          phone: value.phone || null,
+          photoPath: newPath,
+        });
+      } catch (error) {
+        // 只有确定数据库未更新时才补偿；连接中断可能发生在提交之后。
+        if (
+          newPath &&
+          (error instanceof ConflictError ||
+            error instanceof ValidationError ||
+            error instanceof AuthorizationError)
+        ) {
+          try {
+            await repository.deletePlatePhoto(newPath);
+          } catch {
+            // 删除失败已由 Repository 记录。
+          }
+        }
+        throw error;
+      }
+      if (oldPath && oldPath !== newPath) {
+        try {
+          await repository.deletePlatePhoto(oldPath);
+        } catch {
+          // 更新已成功，清理失败不影响保存结果。
+        }
+      }
     },
 
     async undoCheckIn(sessionId) {

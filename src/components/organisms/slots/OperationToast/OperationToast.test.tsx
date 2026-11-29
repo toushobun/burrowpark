@@ -117,6 +117,14 @@ describe("OperationToast", () => {
     expect(screen.queryByRole("button", { name: "撤销" })).toBeNull();
   });
 
+  it("车辆保存提示关闭后仍留在详情", () => {
+    renderToast({ ...checkin, kind: "vehicle", message: "已保存" });
+    expect(screen.getByText("已保存")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "撤销" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "关闭提示" }));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("延长借用时一并发送原时间与预期时间", async () => {
     const undoActions = actions();
     const notice: OperationNotice = {

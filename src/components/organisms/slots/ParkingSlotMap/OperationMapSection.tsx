@@ -70,7 +70,10 @@ export function OperationMapSection({
     retainedNotice?.id === pendingUndoId && pendingUndoId === queryId
       ? retainedNotice
       : null;
-  const visibleNotice = notice ?? retainedUndoNotice ?? submittedNotice;
+  const visibleNotice =
+    notice ??
+    retainedUndoNotice ??
+    (submittedNotice?.kind === "vehicle" && selection ? null : submittedNotice);
   // URL 提示转入 Provider 时保留 Toast 实例，避免重置撤销进度与倒计时。
   const toastSequence =
     notice && submittedNotice !== notice ? sequence + 1 : sequence;

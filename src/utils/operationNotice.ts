@@ -12,7 +12,8 @@ export type OperationNotice = {
     | "cancel"
     | "extend"
     | "end"
-    | "edit";
+    | "edit"
+    | "vehicle";
   code: string;
   id: string;
   message: string;

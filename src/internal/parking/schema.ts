@@ -14,39 +14,44 @@ const amountSchema = z.string().regex(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/, {
   message: parkingMessages.invalidAmount,
 });
 
+const vehiclePlateSchema = z
+  .string()
+  .default("")
+  .transform(normalizePlate)
+  .refine((value) => !value || (value.length >= 2 && value.length <= 10), {
+    message: parkingMessages.invalidPlate,
+  });
+const vehiclePhoneSchema = z
+  .string()
+  .trim()
+  .default("")
+  .refine((value) => !value || isValidCheckInPhone(value), {
+    message: parkingMessages.invalidPhone,
+  });
+
+const jpegPhotoSchema = z
+  .custom<Blob>(
+    (value) =>
+      typeof Blob !== "undefined" &&
+      value instanceof Blob &&
+      value.type === "image/jpeg" &&
+      value.size > 0 &&
+      value.size <= 2 * 1024 * 1024,
+    { message: parkingMessages.requiredPhotoFailed },
+  )
+  .optional();
+
 export const checkInInputSchema = z
   .object({
     slotCode: z.string().regex(/^\d+$/, parkingMessages.invalidInput),
-    plate: z
-      .string()
-      .default("")
-      .transform(normalizePlate)
-      .refine((value) => !value || (value.length >= 2 && value.length <= 10), {
-        message: parkingMessages.invalidPlate,
-      }),
-    phone: z
-      .string()
-      .trim()
-      .default("")
-      .refine((value) => !value || isValidCheckInPhone(value), {
-        message: parkingMessages.invalidPhone,
-      }),
+    plate: vehiclePlateSchema,
+    phone: vehiclePhoneSchema,
     billingType: z.enum(["hotel_daily", "hourly", "lease", "free"]),
     days: z.number().int().min(1).max(30).optional(),
     borrowMinutes: z.union([z.literal(10), z.literal(30)]).optional(),
     paymentMethod: z.enum(["wechat", "alipay", "cash"]).optional(),
     amountYuan: amountSchema.optional(),
-    photo: z
-      .custom<Blob>(
-        (value) =>
-          typeof Blob !== "undefined" &&
-          value instanceof Blob &&
-          value.type === "image/jpeg" &&
-          value.size > 0 &&
-          value.size <= 2 * 1024 * 1024,
-      )
-      .optional()
-      .catch(undefined),
+    photo: jpegPhotoSchema.catch(undefined),
   })
   .superRefine((value, ctx) => {
     if (!value.plate && !value.phone && !value.photo) {
@@ -79,6 +84,22 @@ export const checkInInputSchema = z
   });
 
 export type CheckInInput = z.infer<typeof checkInInputSchema>;
+
+export const updateVehicleInputSchema = z.object({
+  sessionId: z.string().uuid(),
+  plate: vehiclePlateSchema,
+  phone: vehiclePhoneSchema,
+  photo: jpegPhotoSchema,
+});
+
+export function readUpdateVehicleFormData(data: FormData): unknown {
+  return {
+    sessionId: data.get("sessionId"),
+    plate: data.get("plate") ?? "",
+    phone: data.get("phone") ?? "",
+    photo: data.get("photo") ?? undefined,
+  };
+}
 
 export function parseCheckInInput(input: unknown): CheckInInput {
   const result = checkInInputSchema.safeParse(input);

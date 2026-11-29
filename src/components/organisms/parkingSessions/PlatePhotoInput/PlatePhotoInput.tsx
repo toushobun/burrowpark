@@ -1,6 +1,7 @@
 "use client";
 
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -18,17 +19,24 @@ import type { usePlatePhotoInput } from "./usePlatePhotoInput";
 type Props = {
   capture: ReturnType<typeof usePlatePhotoInput>;
   label: string;
-  purpose: "checkin" | "lease";
+  purpose: "checkin" | "lease" | "edit";
+  existingPhotoUrl?: string | null;
   disabled: boolean;
 };
 
 const bigButtonSx = { minHeight: designTokens.size.touchTargetMin };
 
-export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
+export function PlatePhotoInput({
+  capture,
+  label,
+  purpose,
+  disabled,
+  existingPhotoUrl,
+}: Props) {
   const photoInput = useRef<HTMLInputElement>(null);
   const {
     plate,
-    photoUrl,
+    photoUrl: newPhotoUrl,
     recognitionStatus,
     recognizedPlate,
     photoChosen,
@@ -36,6 +44,8 @@ export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
     changePlate,
     applySuggestion,
   } = capture;
+  const photoUrl = newPhotoUrl ?? existingPhotoUrl;
+  const editing = purpose === "edit";
   const busyText =
     recognitionStatus === "loading"
       ? platePhotoText.loadingModels[purpose]
@@ -57,18 +67,20 @@ export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
         ref={photoInput}
         type="file"
       />
-      <Button
-        disabled={disabled}
-        fullWidth
-        onClick={() => photoInput.current?.click()}
-        size="large"
-        startIcon={<CameraAltIcon />}
-        sx={bigButtonSx}
-        type="button"
-        variant="outlined"
-      >
-        {platePhotoText.takePhoto}
-      </Button>
+      {(!editing || !photoUrl) && (
+        <Button
+          disabled={disabled}
+          fullWidth
+          onClick={() => photoInput.current?.click()}
+          size="large"
+          startIcon={<CameraAltIcon />}
+          sx={bigButtonSx}
+          type="button"
+          variant="outlined"
+        >
+          {editing ? platePhotoText.takePlatePhoto : platePhotoText.takePhoto}
+        </Button>
+      )}
       {photoUrl && (
         <Stack spacing={1}>
           <Box
@@ -82,7 +94,11 @@ export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
               width: "100%",
             }}
           />
-          <Stack direction="row" spacing={1}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ justifyContent: editing ? "flex-end" : undefined }}
+          >
             <Button
               disabled={disabled}
               onClick={() => photoInput.current?.click()}
@@ -93,16 +109,18 @@ export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
             >
               {platePhotoText.retakePhoto}
             </Button>
-            <Button
-              disabled={disabled}
-              onClick={clearPhoto}
-              size="large"
-              sx={bigButtonSx}
-              type="button"
-              variant="text"
-            >
-              {platePhotoText.removePhoto}
-            </Button>
+            {!editing && (
+              <Button
+                disabled={disabled}
+                onClick={clearPhoto}
+                size="large"
+                sx={bigButtonSx}
+                type="button"
+                variant="text"
+              >
+                {platePhotoText.removePhoto}
+              </Button>
+            )}
           </Stack>
         </Stack>
       )}
@@ -117,11 +135,19 @@ export function PlatePhotoInput({ capture, label, purpose, disabled }: Props) {
           {platePhotoText.recognitionFailed[purpose]}
         </Typography>
       )}
-      {recognitionStatus === "filled" && (
-        <Typography color="textSecondary">
-          {platePhotoText.recognized}
-        </Typography>
-      )}
+      {recognitionStatus === "filled" &&
+        (editing ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <CheckCircleIcon color="success" />
+            <Typography color="success">
+              {platePhotoText.editRecognized}
+            </Typography>
+          </Stack>
+        ) : (
+          <Typography color="textSecondary">
+            {platePhotoText.recognized}
+          </Typography>
+        ))}
       {recognitionStatus === "suggestion" && recognizedPlate && (
         <Button
           disabled={disabled}

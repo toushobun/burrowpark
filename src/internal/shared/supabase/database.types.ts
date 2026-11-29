@@ -413,6 +413,15 @@ export type Database = {
         Args: { p_reservation_id: string };
         Returns: undefined;
       };
+      update_session_vehicle: {
+        Args: {
+          p_phone: string;
+          p_photo_path?: string;
+          p_plate: string;
+          p_session_id: string;
+        };
+        Returns: string;
+      };
       update_slot_settings: {
         Args: {
           p_code: string;

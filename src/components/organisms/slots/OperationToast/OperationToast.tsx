@@ -46,12 +46,13 @@ const undoField = {
   extend: "sessionId",
   end: "leaseId",
   edit: null,
+  vehicle: null,
 } as const;
 
 type Props = {
   notice: OperationNotice;
-  undoActions: OperationUndoActions;
-  onUndone: () => void;
+  undoActions?: OperationUndoActions;
+  onUndone?: () => void;
   onUndoStart?: () => void;
   onDismiss?: () => void;
   initialState?: ActionState;
@@ -67,7 +68,9 @@ export function OperationToast({
 }: Props) {
   const router = useRouter();
   const [state, undo, pending] = useActionState(
-    notice.kind === "edit" ? noopUndo : undoActions[notice.kind],
+    notice.kind === "edit" || notice.kind === "vehicle"
+      ? noopUndo
+      : (undoActions?.[notice.kind] ?? noopUndo),
     initialState ?? {},
   );
   const [closed, setClosed] = useState(false);
@@ -78,14 +81,14 @@ export function OperationToast({
   );
 
   useEffect(() => {
-    if (state.success) onUndone();
+    if (state.success) onUndone?.();
   }, [onUndone, state.success]);
 
   const close = useCallback(() => {
     setClosed(true);
     onDismiss?.();
-    router.replace("/");
-  }, [onDismiss, router]);
+    if (notice.kind !== "vehicle") router.replace("/");
+  }, [notice.kind, onDismiss, router]);
 
   useEffect(() => {
     if (closed || pending || errorUnacknowledged) return;

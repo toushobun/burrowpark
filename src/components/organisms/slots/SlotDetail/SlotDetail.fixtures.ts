@@ -25,6 +25,7 @@ export const hotelExpiringDetail: SlotDetailData = {
   ...emptyDetail,
   status: "expiringSoon",
   presentVehicle: {
+    sessionId: "00000000-0000-4000-8000-000000000004",
     plate: "粤B12345",
     billingType: "hotel_daily",
     enteredAt: "2026-11-19T02:00:00.000Z",
