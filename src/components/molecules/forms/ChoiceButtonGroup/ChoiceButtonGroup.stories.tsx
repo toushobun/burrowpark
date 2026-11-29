@@ -28,11 +28,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ThreeColumns: Story = {
-  args: { labels: ["酒店客", "临停", "免费（装卸）"] },
+  args: { labels: ["酒店客", "临停", "免费"] },
 };
 export const FourColumns: Story = {
   args: { labels: ["1 天", "2 天", "3 天", "自定义"] },
 };
 export const TwoByTwo: Story = {
-  args: { labels: ["酒店客", "临停", "长租", "免费（装卸）"], columns: 2 },
+  args: { labels: ["酒店客", "临停", "长租", "免费"], columns: 2 },
 };

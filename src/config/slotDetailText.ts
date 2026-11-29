@@ -4,7 +4,7 @@ export const billingTypeLabels: Record<ParkingBillingType, string> = {
   hotel_daily: "酒店客",
   hourly: "临停",
   lease: "长租",
-  free: "免费（装卸）",
+  free: "免费",
 };
 
 export const slotDetailText = {
