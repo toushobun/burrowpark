@@ -5,7 +5,7 @@ export default function Loading() {
   return (
     <PageSkeleton
       title={recordsText.title}
-      rowColumns={[3, 3, 1, 1]}
+      rowColumns={[3, 1, 2, 1, 1]}
       backHref="/settings"
     />
   );

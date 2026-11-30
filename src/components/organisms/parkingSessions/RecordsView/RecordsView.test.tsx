@@ -69,6 +69,7 @@ function mount(byPlate = false, empty = false, single = false) {
         }
         previousDate="2026-11-20"
         nextDate={null}
+        today="2026-11-21"
         action={action}
       />
     </Box>,
@@ -80,12 +81,14 @@ describe("RecordsView", () => {
     expect(screen.getByText("1号 · 辽A·12345")).toBeInTheDocument();
     expect(screen.getByText("在场", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("30.00 元", { exact: false })).toBeInTheDocument();
-    expect(screen.queryByText("后一天")).toBeNull();
-    const previous = screen.getByRole("link", { name: "前一天" });
-    const date = screen.getByText("2026-11-21", { exact: true });
-    expect(previous.parentElement?.parentElement).toBe(date.parentElement);
-    expect(date.parentElement).toHaveStyle({ justifyContent: "space-between" });
-    expect(previous).toHaveStyle({ fontSize: "16px" });
+    expect(screen.getByRole("button", { name: "后一天" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "前一天" })).toHaveAttribute(
+      "href",
+      "/records?date=2026-11-20",
+    );
+    expect(
+      screen.getByRole("button", { name: "11月21日 星期六（今天）" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "按日期" })).toHaveStyle({
       fontSize: "18px",
     });
@@ -106,6 +109,7 @@ describe("RecordsView", () => {
         }}
         previousDate="2026-11-20"
         nextDate={null}
+        today="2026-11-21"
         action={action}
       />,
     );
@@ -129,6 +133,7 @@ describe("RecordsView", () => {
           records={{ sessions: [], leasePayments: [] }}
           previousDate="2026-11-20"
           nextDate={null}
+          today="2026-11-21"
           action={action}
         />
       </Box>,

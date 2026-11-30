@@ -47,6 +47,7 @@ const meta = {
     records: sample,
     previousDate: "2026-11-20",
     nextDate: null,
+    today: "2026-11-21",
     action,
   },
   decorators: [
@@ -63,6 +64,7 @@ export const ByDate: Story = {};
 export const SingleSettlement: Story = {
   args: {
     nextDate: "2026-11-22",
+    today: "2026-11-22",
     records: {
       ...sample,
       sessions: [

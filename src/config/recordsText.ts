@@ -9,6 +9,19 @@ export const recordsText = {
   bySlot: "车位号",
   previous: "前一天",
   next: "后一天",
+  todaySuffix: "（今天）",
+  todayShort: "今",
+  backToToday: "回到今天",
+  close: "关闭",
+  previousMonth: "上个月",
+  nextMonth: "下个月",
+  selectMonth: "选择年月",
+  datePicker: "选择日期",
+  year: (year: number) => `${year}年`,
+  month: (month: number) => `${month}月`,
+  day: (day: number) => `${day}日`,
+  weekdays: ["日", "一", "二", "三", "四", "五", "六"],
+  weekday: (day: string) => `星期${day}`,
   search: "查询",
   noSessions: "没有停车记录",
   noLeasePayments: "没有长租收款",
@@ -38,3 +51,5 @@ export const recordsText = {
     `确定删除这笔 ${amount} 元吗？删除后不能恢复。`,
   purpose: { prepay: "预交", renewal: "续费", settlement: "结算" },
 } as const;
+
+export const recordsCalendarStartYear = 2025;

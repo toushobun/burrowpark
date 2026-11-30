@@ -15,7 +15,7 @@ export default async function RecordsPage({
     leaseQuery?: string | string[];
   }>;
 }) {
-  const { filter, records, previousDate, nextDate } = await loadRecords(
+  const { filter, records, previousDate, nextDate, today } = await loadRecords(
     await searchParams,
   );
   return (
@@ -32,6 +32,7 @@ export default async function RecordsPage({
         records={records}
         previousDate={previousDate}
         nextDate={nextDate}
+        today={today}
         action={recordsCorrectionAction}
       />
     </PageShell>
