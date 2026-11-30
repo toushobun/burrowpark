@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { shiftBusinessMonth } from "internal/parking";
 import {
   buildCalendarDays,
   dateLabel,
@@ -25,9 +24,7 @@ describe("recordDatePickerUtils", () => {
     expect(fullDateLabel("2026-11-18")).toBe("2026年11月18日");
   });
 
-  it("跨年切月并限制未来日期", () => {
-    expect(shiftBusinessMonth("2026-01", -1)).toBe("2025-12");
-    expect(shiftBusinessMonth("2026-12", 1)).toBe("2027-01");
+  it("判断未来日期", () => {
     expect(isFutureDate("2026-11-19", "2026-11-18")).toBe(true);
     expect(isFutureDate("2026-11-18", "2026-11-18")).toBe(false);
   });

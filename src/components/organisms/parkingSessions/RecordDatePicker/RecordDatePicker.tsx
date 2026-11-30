@@ -7,10 +7,11 @@ import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUp from "@mui/icons-material/KeyboardArrowUp";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
 import Drawer from "@mui/material/Drawer";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import Link from "next/link";
+import { keyframes, type Theme } from "@mui/material/styles";
 
 import { recordsText as text } from "config/recordsText";
 import { designTokens } from "theme/designTokens";
@@ -33,7 +34,17 @@ type Props = {
 
 const { size, radius, typography, color } = designTokens;
 const touch = { minHeight: size.touchTargetMin, fontSize: typography.bodySize };
-const dayMin = 48;
+const dayMin = size.calendarDayMin;
+const columns = text.weekdays.length;
+const weekGrid = {
+  display: "grid",
+  gridTemplateColumns: `repeat(${columns}, minmax(${dayMin}px, 1fr))`,
+};
+const slideMonth = keyframes`
+  from { opacity: 0; transform: translateX(var(--calendar-slide-offset)); }
+  to { opacity: 1; transform: translateX(0); }
+`;
+const dateIcon = (theme: Theme) => ({ fontSize: theme.typography.h5.fontSize });
 const adjacentDay = { ...touch, flex: 1, px: 1 };
 const monthArrow = {
   ...touch,
@@ -48,16 +59,27 @@ export function RecordDatePicker({
   nextDate,
 }: Props) {
   const picker = useRecordDatePicker(date, today);
+  const days = buildCalendarDays(picker.month);
   return (
     <Stack spacing={1}>
       <Button
         fullWidth
         variant="outlined"
         aria-expanded={picker.open}
+        aria-busy={picker.pending}
+        disabled={picker.pending}
         onClick={picker.openPicker}
         sx={{ ...touch, px: 1, justifyContent: "space-between" }}
       >
-        <CalendarMonthOutlined />
+        {picker.pending ? (
+          <CircularProgress
+            aria-label={text.loadingDate}
+            size="1em"
+            sx={dateIcon}
+          />
+        ) : (
+          <CalendarMonthOutlined sx={dateIcon} />
+        )}
         <Box component="span" sx={{ color: "text.primary" }}>
           {dateLabel(date, today)}
         </Box>
@@ -65,34 +87,23 @@ export function RecordDatePicker({
       </Button>
       <Stack direction="row" spacing={1}>
         <Button
-          component={Link}
-          href={`/records?date=${previousDate}`}
+          disabled={picker.pending}
+          onClick={() => picker.selectDate(previousDate)}
           variant="outlined"
           startIcon={<ChevronLeft />}
           sx={adjacentDay}
         >
           {text.previous}
         </Button>
-        {nextDate ? (
-          <Button
-            component={Link}
-            href={`/records?date=${nextDate}`}
-            variant="outlined"
-            endIcon={<ChevronRight />}
-            sx={adjacentDay}
-          >
-            {text.next}
-          </Button>
-        ) : (
-          <Button
-            disabled
-            variant="outlined"
-            endIcon={<ChevronRight />}
-            sx={adjacentDay}
-          >
-            {text.next}
-          </Button>
-        )}
+        <Button
+          disabled={!nextDate || picker.pending}
+          onClick={() => picker.selectDate(nextDate)}
+          variant="outlined"
+          endIcon={<ChevronRight />}
+          sx={adjacentDay}
+        >
+          {text.next}
+        </Button>
       </Stack>
       <Drawer
         anchor="bottom"
@@ -169,65 +180,94 @@ export function RecordDatePicker({
             <>
               <Box sx={{ overflowX: "auto" }}>
                 <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: `repeat(7, minmax(${dayMin}px, 1fr))`,
-                    maxWidth: size.touchTargetMin * 7,
+                  key={picker.month}
+                  role="grid"
+                  aria-label={text.calendar(monthLabel(picker.month))}
+                  sx={(theme) => ({
+                    maxWidth: size.touchTargetMin * columns,
                     mx: "auto",
-                  }}
+                    "--calendar-slide-offset": theme.spacing(
+                      picker.slideDirection === "left" ? -3 : 3,
+                    ),
+                    animation: picker.slideDirection
+                      ? `${slideMonth} ${theme.transitions.duration.shorter}ms ${theme.transitions.easing.easeOut}`
+                      : "none",
+                    "@media (prefers-reduced-motion: reduce)": {
+                      animation: "none",
+                    },
+                  })}
                 >
-                  {text.weekdays.map((weekday) => (
-                    <Typography
-                      key={weekday}
-                      sx={{
-                        textAlign: "center",
-                        fontSize: typography.minSize,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {weekday}
-                    </Typography>
-                  ))}
-                  {buildCalendarDays(picker.month).map((day, index) => {
-                    if (!day) return <Box key={index} />;
-                    const selected = day === date;
-                    const isToday = day === today;
-                    return (
-                      <Button
-                        key={day}
-                        aria-label={fullDateLabel(day)}
-                        aria-pressed={selected}
-                        disabled={isFutureDate(day, today)}
-                        onClick={() => picker.selectDate(day)}
+                  <Box role="row" sx={weekGrid}>
+                    {text.weekdays.map((weekday) => (
+                      <Typography
+                        key={weekday}
+                        role="columnheader"
                         sx={{
-                          minWidth: dayMin,
-                          minHeight: dayMin,
-                          width: "100%",
-                          aspectRatio: "1",
-                          p: 0,
-                          fontSize: typography.bodySize,
-                          borderRadius: radius.full + "px",
-                          border: isToday && !selected ? 1 : 0,
-                          borderColor: color.brand.green,
-                          color: selected
-                            ? "primary.contrastText"
-                            : isToday
-                              ? color.brand.green
-                              : "text.primary",
-                          bgcolor: selected ? color.brand.green : "transparent",
-                          "@media (hover: hover)": {
-                            "&:hover": {
-                              bgcolor: selected
-                                ? color.brand.green
-                                : "action.hover",
-                            },
-                          },
+                          textAlign: "center",
+                          fontSize: typography.minSize,
+                          fontWeight: 700,
                         }}
                       >
-                        {isToday ? text.todayShort : Number(day.slice(8))}
-                      </Button>
-                    );
-                  })}
+                        {weekday}
+                      </Typography>
+                    ))}
+                  </Box>
+                  {Array.from(
+                    { length: Math.ceil(days.length / columns) },
+                    (_, week) => (
+                      <Box key={week} role="row" sx={weekGrid}>
+                        {text.weekdays.map((weekday, column) => {
+                          const day = days[week * columns + column];
+                          if (!day) {
+                            return <Box key={weekday} role="gridcell" />;
+                          }
+                          const selected = day === date;
+                          const isToday = day === today;
+                          return (
+                            <Box key={weekday} role="gridcell">
+                              <Button
+                                aria-label={fullDateLabel(day)}
+                                aria-pressed={selected}
+                                aria-current={isToday ? "date" : undefined}
+                                disabled={isFutureDate(day, today)}
+                                onClick={() => picker.selectDate(day)}
+                                sx={{
+                                  minWidth: dayMin,
+                                  minHeight: dayMin,
+                                  width: "100%",
+                                  aspectRatio: "1",
+                                  p: 0,
+                                  fontSize: typography.bodySize,
+                                  borderRadius: radius.full + "px",
+                                  border: isToday && !selected ? 1 : 0,
+                                  borderColor: color.brand.green,
+                                  color: selected
+                                    ? "primary.contrastText"
+                                    : isToday
+                                      ? color.brand.green
+                                      : "text.primary",
+                                  bgcolor: selected
+                                    ? color.brand.green
+                                    : "transparent",
+                                  "@media (hover: hover)": {
+                                    "&:hover": {
+                                      bgcolor: selected
+                                        ? color.brand.green
+                                        : "action.hover",
+                                    },
+                                  },
+                                }}
+                              >
+                                {isToday
+                                  ? text.todayShort
+                                  : Number(day.slice(8))}
+                              </Button>
+                            </Box>
+                          );
+                        })}
+                      </Box>
+                    ),
+                  )}
                 </Box>
               </Box>
               <Stack direction="row" sx={{ justifyContent: "space-between" }}>

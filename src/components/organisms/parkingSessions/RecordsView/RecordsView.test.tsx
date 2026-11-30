@@ -82,10 +82,7 @@ describe("RecordsView", () => {
     expect(screen.getByText("在场", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("30.00 元", { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "后一天" })).toBeDisabled();
-    expect(screen.getByRole("link", { name: "前一天" })).toHaveAttribute(
-      "href",
-      "/records?date=2026-11-20",
-    );
+    expect(screen.getByRole("button", { name: "前一天" })).toBeEnabled();
     expect(
       screen.getByRole("button", { name: "11月21日 星期六（今天）" }),
     ).toBeInTheDocument();

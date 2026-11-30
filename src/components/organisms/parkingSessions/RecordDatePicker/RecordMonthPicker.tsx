@@ -89,8 +89,10 @@ function PickerColumn({
             position: "relative",
             px: 0,
             color: "text.primary",
-            fontSize:
-              option === value ? "1.5rem" : designTokens.typography.bodySize,
+            fontSize: (theme) =>
+              option === value
+                ? theme.typography.h5.fontSize
+                : designTokens.typography.bodySize,
             fontWeight: option === value ? 700 : 400,
           }}
         >

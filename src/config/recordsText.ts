@@ -19,6 +19,8 @@ export const recordsText = {
   selectYear: "选择年份",
   selectMonthOfYear: "选择月份",
   datePicker: "选择日期",
+  loadingDate: "正在加载记录",
+  calendar: (month: string) => `${month} 日历`,
   year: (year: number) => `${year}年`,
   month: (month: number) => `${month}月`,
   day: (day: number) => `${day}日`,
