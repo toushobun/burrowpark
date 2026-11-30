@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { waitFor } from "storybook/test";
 import { RecordDatePicker } from "./RecordDatePicker";
 
 const meta = {
@@ -37,11 +38,15 @@ export const CalendarOpen: Story = {
   play: ({ canvasElement }) => openCalendar(canvasElement),
 };
 export const MonthPickerOpen: Story = {
-  play: ({ canvasElement }) => {
+  play: async ({ canvasElement }) => {
     openCalendar(canvasElement);
-    const button = canvasElement.ownerDocument.querySelector<HTMLButtonElement>(
-      'button[aria-label="选择年月 2026年11月"]',
-    );
-    button?.click();
+    await waitFor(() => {
+      const button =
+        canvasElement.ownerDocument.querySelector<HTMLButtonElement>(
+          'button[aria-label="选择年月 2026年11月"]',
+        );
+      if (!button) throw new Error("年月按钮未显示");
+      button.click();
+    });
   },
 };

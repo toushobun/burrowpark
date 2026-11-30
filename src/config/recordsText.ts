@@ -16,6 +16,8 @@ export const recordsText = {
   previousMonth: "上个月",
   nextMonth: "下个月",
   selectMonth: "选择年月",
+  selectYear: "选择年份",
+  selectMonthOfYear: "选择月份",
   datePicker: "选择日期",
   year: (year: number) => `${year}年`,
   month: (month: number) => `${month}月`,

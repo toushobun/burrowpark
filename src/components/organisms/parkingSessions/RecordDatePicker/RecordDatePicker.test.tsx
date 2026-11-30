@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { designTokens } from "theme/designTokens";
 import { RecordDatePicker } from "./RecordDatePicker";
 
 const push = vi.hoisted(() => vi.fn());
@@ -86,6 +87,38 @@ describe("RecordDatePicker", () => {
     openPicker("2026-11-17");
     fireEvent.click(screen.getByRole("button", { name: "回到今天" }));
     await expectNavigation(today);
+  });
+
+  it("上个月可切换且关闭不跳转", async () => {
+    openPicker();
+    fireEvent.click(screen.getByRole("button", { name: "上个月" }));
+    expect(
+      screen.getByRole("button", { name: "选择年月 2026年10月" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("滚动月份并切回今年时限制未来月份", () => {
+    openMonthPicker();
+    fireEvent.click(screen.getByRole("button", { name: "2025年" }));
+    const months = screen.getByRole("group", { name: "选择月份" });
+    fireEvent.scroll(months, {
+      target: { scrollTop: 11 * designTokens.size.touchTargetMin },
+    });
+    expect(screen.getByRole("button", { name: "12月" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "2026年" }));
+    expect(screen.queryByRole("button", { name: "12月" })).toBeNull();
+    expect(screen.getByRole("button", { name: "11月" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "确定" }));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("年月选择不展示未来月份，确定只切换日历", () => {

@@ -26,7 +26,7 @@ import {
 import type { RecordResults, RecordsFilter } from "internal/parking";
 import { InfoCard } from "molecules/display/InfoCard/InfoCard";
 import { FailureFeedbackDialog } from "molecules/feedback/FailureFeedbackDialog/FailureFeedbackDialog";
-import { RecordDatePicker } from "../RecordDatePicker/RecordDatePicker";
+import { RecordDatePicker } from "organisms/parkingSessions/RecordDatePicker/RecordDatePicker";
 import { designTokens } from "theme/designTokens";
 import type { ActionState } from "types/actions";
 

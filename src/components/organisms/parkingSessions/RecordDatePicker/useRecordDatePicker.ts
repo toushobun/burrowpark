@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { recordsCalendarStartYear } from "config/recordsText";
 import { shiftBusinessMonth } from "internal/parking";
-import { formatMonth } from "./recordDatePickerUtils";
+import { formatMonth, isFutureDate } from "./recordDatePickerUtils";
 
 export function useRecordDatePicker(date: string, today: string) {
   const router = useRouter();
@@ -20,14 +20,16 @@ export function useRecordDatePicker(date: string, today: string) {
   }
 
   function selectDate(value: string) {
-    if (value > today) return;
+    if (isFutureDate(value, today)) return;
     setOpen(false);
     router.push(`/records?date=${value}`);
   }
 
   function changeMonth(delta: number) {
     const next = shiftBusinessMonth(month, delta);
-    if (next >= earliestMonth && next <= todayMonth) setMonth(next);
+    if (next <= todayMonth && (delta > 0 || next >= earliestMonth)) {
+      setMonth(next);
+    }
   }
 
   return {

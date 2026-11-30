@@ -34,6 +34,7 @@ type Props = {
 const { size, radius, typography, color } = designTokens;
 const touch = { minHeight: size.touchTargetMin, fontSize: typography.bodySize };
 const dayMin = 48;
+const adjacentDay = { ...touch, flex: 1, px: 1 };
 const monthArrow = {
   ...touch,
   minWidth: size.touchTargetMin,
@@ -68,7 +69,7 @@ export function RecordDatePicker({
           href={`/records?date=${previousDate}`}
           variant="outlined"
           startIcon={<ChevronLeft />}
-          sx={{ ...touch, flex: 1, px: 1 }}
+          sx={adjacentDay}
         >
           {text.previous}
         </Button>
@@ -78,7 +79,7 @@ export function RecordDatePicker({
             href={`/records?date=${nextDate}`}
             variant="outlined"
             endIcon={<ChevronRight />}
-            sx={{ ...touch, flex: 1, px: 1 }}
+            sx={adjacentDay}
           >
             {text.next}
           </Button>
@@ -87,7 +88,7 @@ export function RecordDatePicker({
             disabled
             variant="outlined"
             endIcon={<ChevronRight />}
-            sx={{ ...touch, flex: 1, px: 1 }}
+            sx={adjacentDay}
           >
             {text.next}
           </Button>
@@ -108,7 +109,8 @@ export function RecordDatePicker({
               mx: "auto",
               px: 1,
               pt: 2,
-              pb: "calc(16px + env(safe-area-inset-bottom, 0px))",
+              pb: (theme) =>
+                `calc(${theme.spacing(2)} + env(safe-area-inset-bottom, 0px))`,
               maxHeight: "90dvh",
             },
           },
@@ -204,7 +206,7 @@ export function RecordDatePicker({
                           aspectRatio: "1",
                           p: 0,
                           fontSize: typography.bodySize,
-                          borderRadius: "50%",
+                          borderRadius: radius.full + "px",
                           border: isToday && !selected ? 1 : 0,
                           borderColor: color.brand.green,
                           color: selected
@@ -212,9 +214,7 @@ export function RecordDatePicker({
                             : isToday
                               ? color.brand.green
                               : "text.primary",
-                          bgcolor: selected
-                            ? color.brand.green
-                            : "transparent",
+                          bgcolor: selected ? color.brand.green : "transparent",
                           "@media (hover: hover)": {
                             "&:hover": {
                               bgcolor: selected

@@ -16,11 +16,13 @@ function PickerColumn({
   values,
   value,
   label,
+  groupLabel,
   onChange,
 }: {
   values: number[];
   value: number;
   label: (value: number) => string;
+  groupLabel: string;
   onChange: (value: number) => void;
 }) {
   const [initialIndex] = useState(() => values.indexOf(value));
@@ -34,6 +36,8 @@ function PickerColumn({
   return (
     <Box
       ref={attach}
+      role="group"
+      aria-label={groupLabel}
       onScroll={(event) => {
         const index = Math.round(event.currentTarget.scrollTop / rowHeight);
         const next = values[index];
@@ -81,6 +85,7 @@ function PickerColumn({
           sx={{
             height: rowHeight,
             scrollSnapAlign: "center",
+            flexShrink: 0,
             position: "relative",
             px: 0,
             color: "text.primary",
@@ -111,7 +116,9 @@ export function RecordMonthPicker({
   const [year, setYear] = useState(() =>
     Math.max(recordsCalendarStartYear, Number(month.slice(0, 4))),
   );
-  const [selectedMonth, setSelectedMonth] = useState(Number(month.slice(5)));
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    Math.min(Number(month.slice(5)), year === currentYear ? currentMonth : 12),
+  );
   const monthCount = year === currentYear ? currentMonth : 12;
 
   function changeYear(value: number) {
@@ -131,6 +138,7 @@ export function RecordMonthPicker({
           )}
           value={year}
           label={text.year}
+          groupLabel={text.selectYear}
           onChange={changeYear}
         />
         <PickerColumn
@@ -138,6 +146,7 @@ export function RecordMonthPicker({
           values={Array.from({ length: monthCount }, (_, index) => index + 1)}
           value={selectedMonth}
           label={text.month}
+          groupLabel={text.selectMonthOfYear}
           onChange={setSelectedMonth}
         />
       </Stack>
