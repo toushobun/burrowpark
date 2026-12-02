@@ -26,6 +26,7 @@ import {
 import type { RecordResults, RecordsFilter } from "internal/parking";
 import { InfoCard } from "molecules/display/InfoCard/InfoCard";
 import { FailureFeedbackDialog } from "molecules/feedback/FailureFeedbackDialog/FailureFeedbackDialog";
+import { RecordDatePicker } from "organisms/parkingSessions/RecordDatePicker/RecordDatePicker";
 import { designTokens } from "theme/designTokens";
 import type { ActionState } from "types/actions";
 
@@ -44,6 +45,7 @@ type Props = {
   records: RecordResults;
   previousDate: string;
   nextDate: string | null;
+  today: string;
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
 };
 const touch = { minHeight: designTokens.size.touchTargetMin };
@@ -55,10 +57,6 @@ const compactButton = {
 };
 const equalWidthButton = { ...compactButton, flex: 1 };
 const inlineButton = { ...compactButton, flex: "0 0 auto" };
-const dateButton = {
-  ...inlineButton,
-  fontSize: designTokens.typography.minSize,
-};
 const money = (cents: number) => (cents / 100).toFixed(2);
 
 export function RecordsView({
@@ -66,6 +64,7 @@ export function RecordsView({
   records,
   previousDate,
   nextDate,
+  today,
   action,
 }: Props) {
   const router = useRouter();
@@ -199,35 +198,12 @@ export function RecordsView({
         </Button>
       </Stack>
       {filter.kind === "date" ? (
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "center", justifyContent: "space-between" }}
-        >
-          <Typography variant="h6" sx={{ whiteSpace: "nowrap" }}>
-            {filter.date}
-          </Typography>
-          <Stack direction="row" spacing={1}>
-            <Button
-              component={Link}
-              href={`/records?date=${previousDate}`}
-              variant="outlined"
-              sx={dateButton}
-            >
-              {text.previous}
-            </Button>
-            {nextDate && (
-              <Button
-                component={Link}
-                href={`/records?date=${nextDate}`}
-                variant="outlined"
-                sx={dateButton}
-              >
-                {text.next}
-              </Button>
-            )}
-          </Stack>
-        </Stack>
+        <RecordDatePicker
+          date={filter.date}
+          today={today}
+          previousDate={previousDate}
+          nextDate={nextDate}
+        />
       ) : filter.kind === "plate" ? (
         <Stack
           component="form"

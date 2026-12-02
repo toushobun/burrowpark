@@ -19,7 +19,8 @@ export async function loadRecords(
   const dependencies = await createServerRequestDependencies();
   const records =
     await createRequestContainer(dependencies).parking.getRecords(filter);
-  const date = filter.kind === "date" ? filter.date : getBusinessDate(now);
+  const today = getBusinessDate(now);
+  const date = filter.kind === "date" ? filter.date : today;
   const midnight = Date.parse(getBusinessDateTime(date, 0));
   const previousDate = getBusinessDate(new Date(midnight - 86400000));
   const nextDate = getBusinessDate(new Date(midnight + 86400000));
@@ -27,6 +28,7 @@ export async function loadRecords(
     filter,
     records,
     previousDate,
-    nextDate: nextDate <= getBusinessDate(now) ? nextDate : null,
+    nextDate: nextDate <= today ? nextDate : null,
+    today,
   };
 }

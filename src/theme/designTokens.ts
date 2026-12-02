@@ -27,6 +27,8 @@ export const designTokens = {
   size: {
     // 长辈用户的最小点击区域，高于 WCAG 推荐的 44px。
     touchTargetMin: 56,
+    // 日历 7 列在 390px 宽度下放不下 56px，日期格子最小 48px。
+    calendarDayMin: 48,
     primaryActionHeight: 68,
     contentMaxWidth: 480,
   },
