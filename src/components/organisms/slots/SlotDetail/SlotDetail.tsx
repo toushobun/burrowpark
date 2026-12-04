@@ -271,8 +271,7 @@ export function SlotDetail({
     Date.parse(now) >= Date.parse(vehicle.borrowUntil);
   const reserved = !vehicle && Boolean(detail.reservation);
   const leaseAway = !vehicle && Boolean(detail.lease);
-  const links: { label: string; operation: SlotDetailStep | "check-in" }[] =
-    [];
+  const links: { label: string; operation: SlotDetailStep | "check-in" }[] = [];
   if (detail.isActive) {
     if (vehicle) {
       if (

@@ -290,6 +290,12 @@ describe("SlotDetail", () => {
 
     const checkInLink = screen.getByRole("link", { name: "登记进场" });
     expect(checkInLink).toHaveAttribute("href", "/slots/7/check-in");
+    // 阻止测试环境真正导航，仍让组件的点击处理完整执行。
+    document.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
+    fireEvent.click(checkInLink);
+    expect(screen.queryByRole("button", { name: "返回上一步" })).toBeNull();
     expect(screen.getByRole("link", { name: "设为长租" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "预留" }));
     expect(screen.getByRole("textbox", { name: "预留人" })).toBeInTheDocument();

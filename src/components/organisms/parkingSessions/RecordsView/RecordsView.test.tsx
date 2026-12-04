@@ -109,6 +109,14 @@ describe("RecordsView", () => {
     mount(false, false, false, true);
     expect(screen.getByText(/预交 · 30.00 元$/)).toBeInTheDocument();
     expect(screen.queryByText(/未区分/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "改金额" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "确定" })).toBeDisabled();
+    fireEvent.mouseDown(
+      within(dialog).getByRole("combobox", { name: "收款方式" }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "现金" }));
+    expect(within(dialog).getByRole("button", { name: "确定" })).toBeEnabled();
   });
 
   it("无车牌的停车记录展示手机号并可补录车牌", () => {

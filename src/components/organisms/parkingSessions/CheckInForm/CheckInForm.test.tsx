@@ -209,6 +209,10 @@ describe("CheckInForm", () => {
     expect(input).toHaveValue("");
     expect(screen.queryByText(/交到/)).toBeNull();
     expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "31" } });
+    expect(input).toHaveValue("31");
+    expect(screen.queryByText(/交到/)).toBeNull();
+    expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
   });
 
   it("长时停不显示收款方式且金额必须大于零", () => {

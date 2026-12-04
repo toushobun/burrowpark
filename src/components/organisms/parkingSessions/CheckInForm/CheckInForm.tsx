@@ -142,22 +142,16 @@ export function CheckInForm({
   const setHotelDays = (nextDays: string) => {
     setDays(nextDays);
     if (isValidDayCount(nextDays, 1, 30)) {
-      setAmountYuan(
-        ((Number(nextDays) * form.pricing.hotel_daily_price_cents) / 100).toFixed(
-          2,
-        ),
-      );
+      const cents = Number(nextDays) * form.pricing.hotel_daily_price_cents;
+      setAmountYuan((cents / 100).toFixed(2));
     }
   };
   const validDays = isValidDayCount(days, 1, 30);
-  const suggestedCents = Number(days) * form.pricing.hotel_daily_price_cents;
+  const dayCount = Number(days);
+  const suggestedCents = dayCount * form.pricing.hotel_daily_price_cents;
   const paidUntil = validDays
     ? formatBusinessDateTime(
-        calculateHotelCheckoutAt(
-          new Date(form.now),
-          Number(days),
-          form.pricing,
-        ),
+        calculateHotelCheckoutAt(new Date(form.now), dayCount, form.pricing),
       )
     : null;
   const normalizedPlate = normalizePlate(plate);
@@ -210,6 +204,7 @@ export function CheckInForm({
         <form
           id="check-in-form"
           action={(data) => {
+            if (!canSubmit) return;
             markSubmitted();
             if (photo) data.set("photo", photo, "plate.jpg");
             startTransition(() => submit(data));
@@ -300,11 +295,7 @@ export function CheckInForm({
               </>
             )}
             {isPrivate && borrowMinutes && (
-              <input
-                name="borrowMinutes"
-                type="hidden"
-                value={borrowMinutes}
-              />
+              <input name="borrowMinutes" type="hidden" value={borrowMinutes} />
             )}
           </Stack>
         </form>

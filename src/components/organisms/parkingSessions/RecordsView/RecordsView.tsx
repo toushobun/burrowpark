@@ -30,13 +30,15 @@ import { RecordDatePicker } from "organisms/parkingSessions/RecordDatePicker/Rec
 import { designTokens } from "theme/designTokens";
 import type { ActionState } from "types/actions";
 
+type PaymentMethod = keyof typeof paymentMethodLabels;
+
 type Change =
   | { operation: "plate"; sessionId: string; before: string }
   | {
       operation: "payment";
       paymentId: string;
       amount: number;
-      method: keyof typeof paymentMethodLabels | null;
+      method: PaymentMethod | null;
     }
   | { operation: "delete"; paymentId: string; amount: number };
 
@@ -80,9 +82,7 @@ export function RecordsView({
   const [change, setChange] = useState<Change | null>(null);
   const [newPlate, setNewPlate] = useState("");
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<keyof typeof paymentMethodLabels | "">(
-    "",
-  );
+  const [method, setMethod] = useState<PaymentMethod | "">("");
   const [state, submit, pending] = useActionState(
     async (previous: ActionState, data: FormData) => {
       const result = await action(previous, data);
@@ -143,8 +143,7 @@ export function RecordsView({
         <Typography variant="body1">
           {formatBusinessDateTime(payment.paid_at)} ·{" "}
           {text.purpose[payment.purpose]} · {money(payment.amount_cents)} 元
-          {payment.method !== null &&
-            " · " + paymentMethodLabels[payment.method]}
+          {payment.method && " · " + paymentMethodLabels[payment.method]}
         </Typography>
         {showActions && (
           <Stack direction="row" spacing={1}>
@@ -168,7 +167,9 @@ export function RecordsView({
             change.method === null
               ? checkInText.unspecifiedMethod
               : paymentMethodLabels[change.method],
-            method ? paymentMethodLabels[method] : checkInText.unspecifiedMethod,
+            method
+              ? paymentMethodLabels[method]
+              : checkInText.unspecifiedMethod,
           )
         : change?.operation === "delete"
           ? text.deletePayment(money(change.amount))
@@ -431,9 +432,7 @@ export function RecordsView({
             </Button>
             <Button
               sx={touch}
-              disabled={
-                pending || (change?.operation === "payment" && !method)
-              }
+              disabled={pending || (change?.operation === "payment" && !method)}
               type="submit"
               variant="contained"
             >
