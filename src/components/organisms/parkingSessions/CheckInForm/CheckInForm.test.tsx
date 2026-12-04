@@ -85,6 +85,20 @@ describe("CheckInForm", () => {
     resetPlatePhotoMocks();
   });
 
+  it("顶部返回地图，底部仅保留确认登记", () => {
+    renderForm();
+    expect(screen.getByRole("link", { name: "返回地图" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "返回上一步" })).toBeNull();
+    expect(screen.getByRole("button", { name: "确认登记" })).toHaveAttribute(
+      "form",
+      "check-in-form",
+    );
+  });
+
   it("普通空车位只显示长时停、临时停", () => {
     renderForm();
     expect(screen.getByRole("button", { name: "长时停" })).toHaveAttribute(

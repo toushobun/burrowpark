@@ -579,7 +579,7 @@ describe("createParkingService", () => {
     );
   });
 
-  it("拒绝缺失收款方式、非法天数和负金额", async () => {
+  it("拒绝缺失实收金额、非法天数和负金额", async () => {
     const { service, repository } = makeService(makeRows());
     await expect(
       service.checkIn(
@@ -588,7 +588,6 @@ describe("createParkingService", () => {
           plate: "粤B12345",
           billingType: "hotel_daily",
           days: 1,
-          amountYuan: "30.00",
         },
         now,
       ),
@@ -601,7 +600,6 @@ describe("createParkingService", () => {
           billingType: "hotel_daily",
           days: 31,
           amountYuan: "30.00",
-          paymentMethod: "cash",
         },
         now,
       ),
@@ -614,7 +612,6 @@ describe("createParkingService", () => {
           billingType: "hotel_daily",
           days: 1,
           amountYuan: "-1",
-          paymentMethod: "cash",
         },
         now,
       ),

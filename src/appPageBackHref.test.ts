@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const appDirectory = fileURLToPath(new URL("../app/(app)/", import.meta.url));
 
 describe("业务页面底部返回导航", () => {
-  it("主导航页面使用共享布局，其余业务页面保留底部返回地址", () => {
+  it("主导航使用共享布局，登记进场使用顶部返回，其余业务页保留底部返回", () => {
     const navigationPages = new Set([
       join("(tabs)", "(parking)", "page.tsx"),
       join("(tabs)", "settings", "page.tsx"),
@@ -27,9 +27,21 @@ describe("业务页面底部返回导航", () => {
       expect(pages).toContain(path);
     }
 
+    const checkInPage = join("slots", "[code]", "check-in", "page.tsx");
+    expect(pages).toContain(checkInPage);
     const missing: string[] = [];
     for (const path of pages) {
-      const source = readFileSync(join(appDirectory, path), "utf8");
+      let source = readFileSync(join(appDirectory, path), "utf8");
+      if (path === checkInPage) {
+        expect(source).toContain("<CheckInForm ");
+        source = readFileSync(
+          new URL(
+            "./components/organisms/parkingSessions/CheckInForm/CheckInForm.tsx",
+            import.meta.url,
+          ),
+          "utf8",
+        );
+      }
       const file = ts.createSourceFile(
         path,
         source,
@@ -62,6 +74,16 @@ describe("业务页面底部返回导航", () => {
                 property.name.getText(file) === "embedded",
             );
             if (!embedded || hasHomeNavigation || hasBackHref) {
+              missing.push(path);
+            }
+          } else if (path === checkInPage) {
+            const hasHeader = node.attributes.properties.some(
+              (property) =>
+                ts.isJsxAttribute(property) &&
+                property.name.getText(file) === "headerContent" &&
+                property.initializer?.getText(file).includes("<CheckInHeader"),
+            );
+            if (!hasHeader || hasBackHref || hasHomeNavigation) {
               missing.push(path);
             }
           } else if (!hasBackHref) {
