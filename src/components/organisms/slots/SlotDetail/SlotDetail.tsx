@@ -65,7 +65,6 @@ export type SlotDetailOperations = {
 };
 
 type SlotDetailStep =
-  | "check-in"
   | "renew"
   | "check-out"
   | "lease/new"
@@ -272,7 +271,8 @@ export function SlotDetail({
     Date.parse(now) >= Date.parse(vehicle.borrowUntil);
   const reserved = !vehicle && Boolean(detail.reservation);
   const leaseAway = !vehicle && Boolean(detail.lease);
-  const links: { label: string; operation: SlotDetailStep }[] = [];
+  const links: { label: string; operation: SlotDetailStep | "check-in" }[] =
+    [];
   if (detail.isActive) {
     if (vehicle) {
       if (
@@ -540,7 +540,11 @@ export function SlotDetail({
               component={Link}
               fullWidth
               href={`/slots/${detail.code}/${operation}`}
-              onClick={(event) => openOperation(event, operation)}
+              onClick={
+                operation === "check-in"
+                  ? undefined
+                  : (event) => openOperation(event, operation)
+              }
               size="large"
               sx={buttonSx}
               variant={

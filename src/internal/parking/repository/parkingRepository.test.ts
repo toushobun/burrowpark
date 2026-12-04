@@ -224,7 +224,6 @@ const rpcInput = {
   paidUntil: "2026-11-21T04:00:00.000Z",
   borrowMinutes: null,
   amountCents: 6000,
-  paymentMethod: "wechat" as const,
 };
 
 describe("ParkingRepository RPC", () => {
@@ -243,7 +242,6 @@ describe("ParkingRepository RPC", () => {
       p_billing_type: "hotel_daily",
       p_paid_until: "2026-11-21T04:00:00.000Z",
       p_amount_cents: 6000,
-      p_payment_method: "wechat",
     });
   });
 
@@ -279,7 +277,6 @@ describe("ParkingRepository RPC", () => {
       billingType: "hourly",
       paidUntil: null,
       amountCents: null,
-      paymentMethod: null,
       borrowMinutes: 30,
     });
     expect(rpc).toHaveBeenCalledWith("check_in_vehicle", {

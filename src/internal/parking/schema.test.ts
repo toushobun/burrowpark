@@ -33,19 +33,18 @@ describe("checkInSchema", () => {
     );
   });
 
-  it("车牌规范化并接收合法酒店客参数", () => {
+  it("车牌规范化并接收无收款方式的长时停参数", () => {
     const result = parseCheckInInput({
       slotCode: "3",
       plate: "粤b·12345",
       billingType: "hotel_daily",
       days: 2,
-      paymentMethod: "wechat",
       amountYuan: "59.05",
     });
     expect(result.plate).toBe("粤B12345");
   });
 
-  it("没有支付方式或酒店天数范围超限时拒绝", () => {
+  it("实收金额缺失或停车天数范围超限时拒绝", () => {
     for (const days of [0, 31]) {
       expect(() =>
         parseCheckInInput({
@@ -53,7 +52,6 @@ describe("checkInSchema", () => {
           plate: "粤B12345",
           billingType: "hotel_daily",
           days,
-          paymentMethod: "cash",
           amountYuan: "30.00",
         }),
       ).toThrow();
@@ -64,7 +62,6 @@ describe("checkInSchema", () => {
         plate: "粤B12345",
         billingType: "hotel_daily",
         days: 1,
-        amountYuan: "30.00",
       }),
     ).toThrow();
   });

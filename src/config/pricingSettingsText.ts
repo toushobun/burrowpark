@@ -1,10 +1,10 @@
 export const pricingSettingsText = {
   menu: "收费设置",
   title: "收费设置",
-  hotelDaily: "酒店客每天（元）",
-  hotelCheckoutHour: "酒店客几点前离场",
+  hotelDaily: "长时停每天（元）",
+  hotelCheckoutHour: "长时停几点前离场",
   hotelPreviousDayBeforeHour: "凌晨几点前进场算前一天",
-  hourly: "临停每小时（元）",
+  hourly: "临时停每小时（元）",
   save: "保存",
   saved: "已保存",
   confirm: "确定保存",

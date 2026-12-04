@@ -62,14 +62,14 @@ select ok((select ps.lease_id = l.id from public.parking_sessions ps
 select lives_ok(
   $$select public.check_in_vehicle('test-ci-5', '粤B55555', 'hotel_daily',
     p_paid_until => now() + interval '1 day',
-    p_amount_cents => 3000, p_payment_method => 'wechat')$$,
+    p_amount_cents => 3000)$,
   '酒店客一次完成登记及预交');
 select results_eq(
   $$select purpose::text, amount_cents, method::text from public.payments
     where session_id = (select id from public.parking_sessions
       where slot_code = 'test-ci-5')$$,
-  $$values ('prepay'::text, 3000, 'wechat'::text)$$,
-  '酒店客收款用途、方式和实收金额正确');
+  $values ('prepay'::text, 3000, null::text)$,
+  '长时停收款用途、未区分方式和实收金额正确');
 select ok((select paid_until is not null from public.payments
   where session_id = (select id from public.parking_sessions
     where slot_code = 'test-ci-5')), '酒店客预交记录包含交到时间');

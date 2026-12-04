@@ -7,7 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 
-import { paymentMethodLabels } from "config/checkInText";
+import { checkInText, paymentMethodLabels } from "config/checkInText";
 import { monthlyStatsText } from "config/monthlyStatsText";
 import { billingTypeLabels } from "config/slotDetailText";
 import {
@@ -108,6 +108,10 @@ export function MonthlyStats({ month, currentMonth, stats }: Props) {
                 cents={stats.byMethod[method]}
               />
             ))}
+            <AmountRow
+              label={checkInText.unspecifiedMethod}
+              cents={stats.byMethod.unspecified}
+            />
           </Stack>
         </InfoCard>
       </Stack>
@@ -161,7 +165,9 @@ export function MonthlyStats({ month, currentMonth, stats }: Props) {
                     {payment.slotName} · {payment.customer}
                   </Typography>
                   <Typography variant="body2" color="textSecondary">
-                    {paymentMethodLabels[payment.method]}
+                    {payment.method === null
+                      ? checkInText.unspecifiedMethod
+                      : paymentMethodLabels[payment.method]}
                   </Typography>
                 </Stack>
               ))}

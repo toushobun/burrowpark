@@ -43,7 +43,12 @@ const action = vi.fn(
     success: "已保存",
   }),
 );
-function mount(byPlate = false, empty = false, single = false) {
+function mount(
+  byPlate = false,
+  empty = false,
+  single = false,
+  unclassified = false,
+) {
   return render(
     <Box sx={{ width: 390 }}>
       <RecordsView
@@ -65,7 +70,17 @@ function mount(byPlate = false, empty = false, single = false) {
                     },
                   ],
                 }
-              : records
+              : unclassified
+                ? {
+                    ...records,
+                    sessions: [
+                      {
+                        ...records.sessions[0],
+                        session_payments: [{ ...payment, method: null }],
+                      },
+                    ],
+                  }
+                : records
         }
         previousDate="2026-11-20"
         nextDate={null}
@@ -90,6 +105,12 @@ describe("RecordsView", () => {
       fontSize: "18px",
     });
   });
+  it("未区分收款方式时记录不显示方式或多余分隔符", () => {
+    mount(false, false, false, true);
+    expect(screen.getByText(/预交 · 30.00 元$/)).toBeInTheDocument();
+    expect(screen.queryByText(/未区分/)).toBeNull();
+  });
+
   it("无车牌的停车记录展示手机号并可补录车牌", () => {
     render(
       <RecordsView

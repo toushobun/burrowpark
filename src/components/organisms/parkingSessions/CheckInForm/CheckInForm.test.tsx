@@ -49,7 +49,14 @@ const form: CheckInFormData = {
   now: "2026-11-20T03:00:00.000Z",
 };
 
-const action = vi.fn(async () => ({}));
+const action = vi.fn(async (_state: unknown, _data: FormData) => ({}));
+
+function expandIdentity() {
+  const toggle = screen.getByRole("button", {
+    name: "手动输入车牌或手机号",
+  });
+  if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+}
 
 function renderForm(
   overrides: Partial<CheckInFormData> = {},
@@ -78,12 +85,36 @@ describe("CheckInForm", () => {
     resetPlatePhotoMocks();
   });
 
-  it("普通空车位显示酒店客、临停和免费，不显示长租", () => {
+  it("普通空车位只显示长时停、临时停", () => {
     renderForm();
-    expect(screen.getByRole("button", { name: "酒店客" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "临停" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "免费" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "长时停" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "临时停" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "免费" })).toBeNull();
     expect(screen.queryByRole("button", { name: "长租" })).toBeNull();
+  });
+
+  it("手动输入默认折叠，展开后输入，收起仍保留值", async () => {
+    renderForm();
+    expect(screen.queryByRole("textbox", { name: "车牌号码" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "手机号" })).toBeNull();
+    expandIdentity();
+    fireEvent.change(screen.getByRole("textbox", { name: "手机号" }), {
+      target: { value: "13800138000" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "手动输入车牌或手机号" }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "确认登记" }));
+    });
+    const data = action.mock.calls[0][1];
+    expect(data.get("phone")).toBe("13800138000");
+    expect(data.has("paymentMethod")).toBe(false);
+    expect(data.get("days")).toBe("1");
+    expect(data.get("amountYuan")).toBe("30.00");
   });
 
   it("有在租长租时显示并默认选中长租", () => {
@@ -95,16 +126,20 @@ describe("CheckInForm", () => {
     expect(screen.queryByText("实收金额（元）")).toBeNull();
   });
 
-  it("私人位只允许临停或免费且必须选择借用时长", () => {
+  it("私人位只允许临时停或免费且必须选择借用时长", () => {
     renderForm({ kind: "private" });
-    expect(screen.queryByRole("button", { name: "酒店客" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "长时停" })).toBeNull();
     expect(screen.queryByRole("button", { name: "长租" })).toBeNull();
-    expect(screen.getByRole("button", { name: "临停" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "临时停" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(screen.getByRole("button", { name: "10 分钟" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "30 分钟" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "免费" })).toBeInTheDocument();
+    expect(screen.queryByText("停车天数")).toBeNull();
+    expect(screen.queryByText("实收金额（元）")).toBeNull();
+    expandIdentity();
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "粤b12345" },
     });
@@ -115,6 +150,7 @@ describe("CheckInForm", () => {
 
   it("自动大写车牌，未输完整时禁用提交", () => {
     renderForm();
+    expandIdentity();
     const plate = screen.getByRole("textbox", { name: "车牌号码" });
     expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
     fireEvent.change(plate, { target: { value: "粤" } });
@@ -126,6 +162,7 @@ describe("CheckInForm", () => {
 
   it("仅输入手机号即可登记，清空后禁止登记", () => {
     renderForm();
+    expandIdentity();
     const phone = screen.getByRole("textbox", { name: "手机号" });
     fireEvent.change(phone, { target: { value: "13800138000" } });
     expect(screen.getByRole("button", { name: "确认登记" })).toBeEnabled();
@@ -140,42 +177,60 @@ describe("CheckInForm", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "确认登记" })).toBeEnabled(),
     );
-    expect(screen.getByRole("textbox", { name: "车牌号码" })).toHaveValue("");
+    expect(screen.queryByRole("textbox", { name: "车牌号码" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "删除照片" }));
     expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
   });
 
-  it("选择住宿天数后更新交到时间和建议金额", () => {
+  it("默认一天，加减及直接输入更新交到时间和金额", () => {
     renderForm();
+    const input = screen.getByRole("textbox", { name: "停车天数" });
+    expect(input).toHaveValue("1");
+    expect(screen.getByRole("button", { name: "减少一天" })).toBeDisabled();
     expect(screen.getByText("交到 11月21日 12:00")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "3 天" }));
-    expect(screen.getByText("建议金额：90.00 元")).toBeInTheDocument();
-    expect(screen.getByText("交到 11月23日 12:00")).toBeInTheDocument();
-  });
-
-  it("自定义天数支持 1 到 30 天", () => {
-    renderForm();
-    fireEvent.click(screen.getByRole("button", { name: "自定义" }));
-    const input = screen.getByRole("spinbutton", { name: "住宿天数" });
-    fireEvent.change(input, { target: { value: "30" } });
-    expect(input).toHaveValue(30);
-    expect(screen.getByText("建议金额：900.00 元")).toBeInTheDocument();
-  });
-
-  it("酒店客默认选中微信且金额必须大于零", () => {
-    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "增加一天" }));
+    expect(input).toHaveValue("2");
+    expect(screen.getByText("建议金额：60.00 元")).toBeInTheDocument();
+    expect(screen.getByText("交到 11月22日 12:00")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "实收金额（元）" })).toHaveValue(
+      "60.00",
+    );
+    fireEvent.change(input, { target: { value: "12" } });
+    expect(screen.getByText("建议金额：360.00 元")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "实收金额（元）" })).toHaveValue(
+      "360.00",
+    );
+    expandIdentity();
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "粤B12345" },
     });
-    expect(screen.getByRole("button", { name: "微信" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "确认登记" })).toBeEnabled();
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveValue("");
+    expect(screen.queryByText(/交到/)).toBeNull();
+    expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
+  });
+
+  it("长时停不显示收款方式且金额必须大于零", () => {
+    renderForm();
+    expandIdentity();
+    fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
+      target: { value: "粤B12345" },
+    });
+    expect(screen.queryByText("收款方式")).toBeNull();
+    expect(screen.queryByRole("button", { name: "微信" })).toBeNull();
     expect(screen.getByRole("button", { name: "确认登记" })).toBeEnabled();
     fireEvent.change(screen.getByRole("textbox", { name: "实收金额（元）" }), {
       target: { value: "0" },
     });
     expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
+  });
+
+  it("临时停不显示停车天数和实收金额", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "临时停" }));
+    expect(screen.queryByText("停车天数")).toBeNull();
+    expect(screen.queryByText("实收金额（元）")).toBeNull();
   });
 
   it("有预留时说明登记将自动关闭预留", () => {
@@ -223,10 +278,10 @@ describe("CheckInForm", () => {
     );
     vi.mocked(recognizePlate).mockResolvedValue(null);
     const { container } = renderForm();
+    expandIdentity();
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "粤B12345" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "微信" }));
     expect(screen.getByRole("button", { name: "确认登记" })).toBeEnabled();
     choosePhoto(container);
     expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
@@ -267,7 +322,6 @@ describe("CheckInForm", () => {
     vi.useFakeTimers();
     try {
       const { container } = renderForm({ defaultLeasePlate: "粤B12345" });
-      fireEvent.click(screen.getByRole("button", { name: "微信" }));
       choosePhoto(container);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(16000);
@@ -294,8 +348,10 @@ describe("CheckInForm", () => {
       .mockResolvedValueOnce(null);
     const { container } = renderForm();
     choosePhoto(container);
-    const plateInput = screen.getByRole("textbox", { name: "车牌号码" });
-    await waitFor(() => expect(plateInput).toHaveValue("辽A12345"));
+    const plateInput = await screen.findByRole("textbox", {
+      name: "车牌号码",
+    });
+    expect(plateInput).toHaveValue("辽A12345");
     choosePhoto(container);
     expect(plateInput).toHaveValue("");
     await waitFor(() =>
@@ -310,8 +366,10 @@ describe("CheckInForm", () => {
     vi.mocked(recognizePlate).mockResolvedValue("辽A12345");
     const { container } = renderForm();
     choosePhoto(container);
-    const plateInput = screen.getByRole("textbox", { name: "车牌号码" });
-    await waitFor(() => expect(plateInput).toHaveValue("辽A12345"));
+    const plateInput = await screen.findByRole("textbox", {
+      name: "车牌号码",
+    });
+    expect(plateInput).toHaveValue("辽A12345");
     fireEvent.click(screen.getByRole("button", { name: "删除照片" }));
     expect(plateInput).toHaveValue("");
 
@@ -359,10 +417,10 @@ describe("CheckInForm", () => {
     vi.useFakeTimers();
     try {
       const { container } = renderForm();
+      expandIdentity();
       fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
         target: { value: "粤B12345" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "微信" }));
       choosePhoto(container);
       expect(screen.getByRole("button", { name: "确认登记" })).toBeDisabled();
       await act(async () => {
@@ -391,6 +449,7 @@ describe("CheckInForm", () => {
       ),
     );
     expect(screen.getByText("已自动填入，请核对")).toBeInTheDocument();
+    expandIdentity();
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "粤B11111" },
     });
@@ -409,6 +468,7 @@ describe("CheckInForm", () => {
     );
     const { container } = renderForm();
     choosePhoto(container);
+    expandIdentity();
     fireEvent.change(screen.getByRole("textbox", { name: "车牌号码" }), {
       target: { value: "京A88888" },
     });
@@ -448,7 +508,6 @@ describe("CheckInForm", () => {
     );
     action.mockImplementationOnce(() => new Promise(() => {}));
     const { container } = renderForm({ defaultLeasePlate: "粤B12345" });
-    fireEvent.click(screen.getByRole("button", { name: "微信" }));
     choosePhoto(container);
     await waitFor(() => expect(recognizePlate).toHaveBeenCalledOnce());
 

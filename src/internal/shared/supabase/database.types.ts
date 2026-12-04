@@ -162,7 +162,7 @@ export type Database = {
           created_at: string;
           id: string;
           lease_id: string | null;
-          method: Database["public"]["Enums"]["payment_method"];
+          method: Database["public"]["Enums"]["payment_method"] | null;
           paid_at: string;
           paid_until: string | null;
           purpose: Database["public"]["Enums"]["payment_purpose"];
@@ -174,7 +174,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           lease_id?: string | null;
-          method: Database["public"]["Enums"]["payment_method"];
+          method?: Database["public"]["Enums"]["payment_method"] | null;
           paid_at?: string;
           paid_until?: string | null;
           purpose: Database["public"]["Enums"]["payment_purpose"];
@@ -185,7 +185,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           lease_id?: string | null;
-          method?: Database["public"]["Enums"]["payment_method"];
+          method?: Database["public"]["Enums"]["payment_method"] | null;
           paid_at?: string;
           paid_until?: string | null;
           purpose?: Database["public"]["Enums"]["payment_purpose"];

@@ -504,7 +504,7 @@ describe("createParkingService", () => {
     expect(repository.getPhotoSignedUrl).not.toHaveBeenCalled();
   });
 
-  it("酒店客计算交到时间并把元精确转成分", async () => {
+  it("长时停不区分收款方式，计算交到时间并把元精确转成分", async () => {
     const { service, repository } = makeService(makeRows());
     const result = await service.checkIn(
       {
@@ -513,7 +513,6 @@ describe("createParkingService", () => {
         billingType: "hotel_daily",
         days: 2,
         amountYuan: "59.05",
-        paymentMethod: "wechat",
       },
       now,
     );
@@ -526,7 +525,6 @@ describe("createParkingService", () => {
       paidUntil: "2026-11-21T04:00:00.000Z",
       borrowMinutes: null,
       amountCents: 5905,
-      paymentMethod: "wechat",
     });
   });
 
@@ -544,7 +542,6 @@ describe("createParkingService", () => {
         billingType: "hourly",
         paidUntil: null,
         amountCents: null,
-        paymentMethod: null,
         borrowMinutes: null,
       }),
     );
@@ -578,7 +575,6 @@ describe("createParkingService", () => {
     expect(repository.checkInVehicle).toHaveBeenCalledWith(
       expect.objectContaining({
         billingType: "lease",
-        paymentMethod: null,
       }),
     );
   });
@@ -1413,7 +1409,7 @@ describe("月统计 Service", () => {
     expect(await service.getMonthlyStats("2026-11")).toEqual({
       totalCents: 0,
       entryCount: 0,
-      byMethod: { wechat: 0, alipay: 0, cash: 0 },
+      byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 0 },
       byBillingType: { hotel_daily: 0, hourly: 0, lease: 0, free: 0 },
       payments: [],
     });

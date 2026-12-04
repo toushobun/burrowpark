@@ -31,7 +31,7 @@ export interface SlotStatusFacts {
 export type MonthlyPayment = {
   id: string;
   amountCents: number;
-  method: Enums<"payment_method">;
+  method: Enums<"payment_method"> | null;
   purpose: Enums<"payment_purpose">;
   paidAt: string;
   leaseId: string | null;
@@ -44,6 +44,6 @@ export type MonthlyPayment = {
 
 export type MonthlyPaymentSummary = {
   totalCents: number;
-  byMethod: Record<Enums<"payment_method">, number>;
+  byMethod: Record<Enums<"payment_method"> | "unspecified", number>;
   byBillingType: Record<ParkingBillingType, number>;
 };

@@ -78,7 +78,6 @@ export type CheckInRpcInput = {
   paidUntil: string | null;
   borrowMinutes: number | null;
   amountCents: number | null;
-  paymentMethod: Enums<"payment_method"> | null;
 };
 
 const recordSessionColumns =
@@ -615,9 +614,6 @@ export function createParkingRepository(
             : {}),
           ...(input.amountCents !== null
             ? { p_amount_cents: input.amountCents }
-            : {}),
-          ...(input.paymentMethod !== null
-            ? { p_payment_method: input.paymentMethod }
             : {}),
         });
         if (error) {

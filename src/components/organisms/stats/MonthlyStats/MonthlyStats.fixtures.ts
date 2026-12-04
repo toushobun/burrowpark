@@ -3,7 +3,7 @@ import type { MonthlyStats } from "internal/parking";
 export const populatedStats: MonthlyStats = {
   totalCents: 123400,
   entryCount: 8,
-  byMethod: { wechat: 100000, alipay: 23400, cash: 0 },
+  byMethod: { wechat: 100000, alipay: 23400, cash: 0, unspecified: 0 },
   byBillingType: { hotel_daily: 100000, hourly: 23400, lease: 0, free: 0 },
   payments: [
     {
@@ -28,7 +28,7 @@ export const populatedStats: MonthlyStats = {
 export const emptyStats: MonthlyStats = {
   totalCents: 0,
   entryCount: 0,
-  byMethod: { wechat: 0, alipay: 0, cash: 0 },
+  byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 0 },
   byBillingType: { hotel_daily: 0, hourly: 0, lease: 0, free: 0 },
   payments: [],
 };

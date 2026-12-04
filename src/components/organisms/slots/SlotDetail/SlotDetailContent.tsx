@@ -8,7 +8,6 @@ import {
   getBusinessDate,
   type SlotOperationView,
 } from "internal/parking";
-import { checkInAction } from "internal/parking/adapter/next/checkInActions";
 import { checkOutAction } from "internal/parking/adapter/next/checkOutActions";
 import { loadSlotDetail } from "internal/parking/adapter/next/loadSlotDetail";
 import { renewAction } from "internal/parking/adapter/next/renewActions";
@@ -22,7 +21,6 @@ import {
   endLeaseAction,
 } from "internal/parking/adapter/next/slotOperationsActions";
 import { ReminderRefresh } from "organisms/slots/SlotReminders/ReminderRefresh";
-import { CheckInForm } from "organisms/parkingSessions/CheckInForm/CheckInForm";
 import { CheckOutForm } from "organisms/parkingSessions/CheckOutForm/CheckOutForm";
 import { RenewForm } from "organisms/parkingSessions/RenewForm/RenewForm";
 import { VehicleEditForm } from "organisms/parkingSessions/VehicleEditForm/VehicleEditForm";
@@ -61,8 +59,7 @@ export async function SlotDetailContent({
     : null;
 
   const today = getBusinessDate(now);
-  const { checkIn, checkOut, renew } = operation ?? {
-    checkIn: null,
+  const { checkOut, renew } = operation ?? {
     checkOut: null,
     renew: null,
   };
@@ -80,9 +77,6 @@ export async function SlotDetailContent({
         modalForms={
           modal
             ? {
-                "check-in": (
-                  <CheckInForm action={checkInAction} form={checkIn} />
-                ),
                 "check-out": (
                   <CheckOutForm action={checkOutAction} form={checkOut} />
                 ),

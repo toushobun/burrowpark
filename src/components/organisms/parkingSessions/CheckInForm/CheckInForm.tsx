@@ -1,10 +1,12 @@
 "use client";
 
+import ArrowBack from "@mui/icons-material/ArrowBack";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
+import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -14,12 +16,8 @@ import {
   useState,
 } from "react";
 
-import {
-  checkInBillingTypeOrder,
-  checkInText,
-  paymentMethodLabels,
-} from "config/checkInText";
-import { billingTypeLabels } from "config/slotDetailText";
+import { checkInBillingTypeOrder, checkInText } from "config/checkInText";
+import { billingTypeLabels, slotDetailText } from "config/slotDetailText";
 import type { CheckInFormData, ParkingBillingType } from "internal/parking";
 import {
   calculateHotelCheckoutAt,
@@ -28,10 +26,15 @@ import {
   normalizePlate,
 } from "internal/parking";
 import type { CheckInActionState } from "internal/parking/adapter/next/checkInActions";
+import { InfoCard } from "molecules/display/InfoCard/InfoCard";
 import { NoticeBox } from "molecules/display/NoticeBox/NoticeBox";
-import { ChoiceButtonGroup } from "molecules/forms/ChoiceButtonGroup/ChoiceButtonGroup";
 import { FailureFeedbackDialog } from "molecules/feedback/FailureFeedbackDialog/FailureFeedbackDialog";
-import { useSlotOperationPending } from "organisms/slots/SlotOperationDialog/slotOperationDialogContext";
+import { ChoiceButtonGroup } from "molecules/forms/ChoiceButtonGroup/ChoiceButtonGroup";
+import {
+  DayStepper,
+  isValidDayCount,
+} from "molecules/forms/DayStepper/DayStepper";
+import { PageShell } from "templates/layout/PageShell/PageShell";
 import { designTokens } from "theme/designTokens";
 
 import { VehicleIdentityFields } from "../VehicleIdentityFields";
@@ -39,7 +42,7 @@ import {
   usePlatePhotoInput,
   type PlatePhotoStory,
 } from "../PlatePhotoInput/usePlatePhotoInput";
-import { PaymentMethodChoices } from "../PaymentOperationParts";
+import { PaymentAmountField, validYuanAmount } from "../PaymentOperationParts";
 import { photoUploadFailed } from "./photoUploadStatus";
 
 type Props = {
@@ -50,13 +53,40 @@ type Props = {
   ) => Promise<CheckInActionState>;
   initialState?: CheckInActionState;
   storyPhoto?: PlatePhotoStory;
+  initialBillingType?: ParkingBillingType;
+  initialIdentityExpanded?: boolean;
 };
 
+export function CheckInHeader({ name }: { name?: string }) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <IconButton
+        component={Link}
+        href="/"
+        aria-label={slotDetailText.backToMap}
+        color="primary"
+      >
+        <ArrowBack />
+      </IconButton>
+      <Typography component="h1" variant="h4" sx={{ flex: 1 }}>
+        {checkInText.title}
+      </Typography>
+      {name && <Typography color="primary">{name}</Typography>}
+    </Stack>
+  );
+}
+
 /** 提供给长辈的大号登记按钮；成功后直接回地图。 */
-export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
+export function CheckInForm({
+  form,
+  action,
+  initialState,
+  storyPhoto,
+  initialBillingType,
+  initialIdentityExpanded,
+}: Props) {
   const router = useRouter();
   const [state, submit, isPending] = useActionState(action, initialState ?? {});
-  const dialog = useSlotOperationPending(isPending);
   const capture = usePlatePhotoInput(form?.defaultLeasePlate ?? "", storyPhoto);
   const { plate, photo, photoUrl, isCompressing, markSubmitted } = capture;
   const [phone, setPhone] = useState("");
@@ -75,24 +105,19 @@ export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
     });
     // 未拍照时 photoSaved 也为 false，不能误报为照片上传失败。
     if (photoUploadFailed(photo, result.photoSaved)) params.set("photo", "0");
-    dialog?.complete?.();
-    if (dialog) router.replace("/?" + params.toString());
-    else router.push("/?" + params.toString());
-  }, [state.result, form, photo, router, dialog]);
+    router.push("/?" + params.toString());
+  }, [state.result, form, photo, router]);
 
   const [billingType, setBillingType] = useState<ParkingBillingType>(
-    form?.kind === "private"
-      ? "hourly"
-      : form?.hasLease
-        ? "lease"
-        : "hotel_daily",
+    initialBillingType ??
+      (form?.kind === "private"
+        ? "hourly"
+        : form?.hasLease
+          ? "lease"
+          : "hotel_daily"),
   );
-  const [days, setDays] = useState(1);
-  const [customDays, setCustomDays] = useState(false);
+  const [days, setDays] = useState("1");
   const [borrowMinutes, setBorrowMinutes] = useState<10 | 30 | null>(null);
-  const [method, setMethod] = useState<keyof typeof paymentMethodLabels | null>(
-    "wechat",
-  );
   const defaultAmount = form
     ? (form.pricing.hotel_daily_price_cents / 100).toFixed(2)
     : "";
@@ -100,32 +125,39 @@ export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
 
   if (!form) {
     return (
-      <Stack spacing={3}>
+      <PageShell title={checkInText.title} headerContent={<CheckInHeader />}>
         <Typography variant="h2">{checkInText.missing}</Typography>
-      </Stack>
+      </PageShell>
     );
   }
 
   const isHotel = billingType === "hotel_daily";
   const isPrivate = form.kind === "private";
-  const allowedBilling = checkInBillingTypeOrder.filter((value) =>
-    isPrivate
-      ? value === "hourly" || value === "free"
-      : value !== "lease" || form.hasLease,
-  );
+  const allowedBilling: ParkingBillingType[] = isPrivate
+    ? ["hourly", "free"]
+    : checkInBillingTypeOrder.filter(
+        (value) => value !== "lease" || form.hasLease,
+      );
 
-  const setHotelDays = (nextDays: number, custom: boolean) => {
+  const setHotelDays = (nextDays: string) => {
     setDays(nextDays);
-    setCustomDays(custom);
-    setAmountYuan(
-      ((nextDays * form.pricing.hotel_daily_price_cents) / 100).toFixed(2),
-    );
+    if (isValidDayCount(nextDays, 1, 30)) {
+      setAmountYuan(
+        ((Number(nextDays) * form.pricing.hotel_daily_price_cents) / 100).toFixed(
+          2,
+        ),
+      );
+    }
   };
-  const validDays = Number.isInteger(days) && days >= 1 && days <= 30;
-  const suggestedCents = days * form.pricing.hotel_daily_price_cents;
+  const validDays = isValidDayCount(days, 1, 30);
+  const suggestedCents = Number(days) * form.pricing.hotel_daily_price_cents;
   const paidUntil = validDays
     ? formatBusinessDateTime(
-        calculateHotelCheckoutAt(new Date(form.now), days, form.pricing),
+        calculateHotelCheckoutAt(
+          new Date(form.now),
+          Number(days),
+          form.pricing,
+        ),
       )
     : null;
   const normalizedPlate = normalizePlate(plate);
@@ -134,10 +166,7 @@ export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
   const normalizedPhone = phone.trim();
   const validPhone = isValidCheckInPhone(normalizedPhone);
   const hasPhoto = Boolean(photo || (storyPhoto && photoUrl));
-  const validAmount =
-    /^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(amountYuan) &&
-    Number(amountYuan) > 0 &&
-    Number(amountYuan) <= 21474836.47;
+  const validAmount = validYuanAmount(amountYuan);
   const canSubmit =
     !isPending &&
     !isCompressing &&
@@ -147,189 +176,140 @@ export function CheckInForm({ form, action, initialState, storyPhoto }: Props) {
     (!normalizedPhone || validPhone) &&
     (validPlate || validPhone || hasPhoto) &&
     (!isPrivate || borrowMinutes !== null) &&
-    (!isHotel || (validDays && method !== null && validAmount));
+    (!isHotel || (validDays && validAmount));
 
+  const available = form.isActive && !form.occupied;
   return (
-    <>
-      {state.result ? null : (
-        <Stack spacing={3}>
-          <Stack spacing={0.5}>
-            <Typography component="h2" variant="h2">
-              {form.name}
-            </Typography>
-            {form.isActive && !form.occupied && (
-              <Typography variant="body2" color="textSecondary">
-                {checkInText.identityHint}
+    <PageShell
+      title={checkInText.title}
+      headerContent={<CheckInHeader name={form.name} />}
+      footer={
+        available && !state.result ? (
+          <Button
+            disabled={!canSubmit}
+            fullWidth
+            size="large"
+            sx={{ minHeight: designTokens.size.primaryActionHeight }}
+            type="submit"
+            form="check-in-form"
+            variant="contained"
+          >
+            {isPending && (
+              <CircularProgress color="inherit" size={24} sx={{ mr: 1 }} />
+            )}
+            {isPending ? checkInText.submitting : checkInText.submit}
+          </Button>
+        ) : undefined
+      }
+    >
+      {state.result ? null : !available ? (
+        <Typography color="error" variant="h3">
+          {checkInText.unavailable}
+        </Typography>
+      ) : (
+        <form
+          id="check-in-form"
+          action={(data) => {
+            markSubmitted();
+            if (photo) data.set("photo", photo, "plate.jpg");
+            startTransition(() => submit(data));
+          }}
+        >
+          <Stack spacing={2}>
+            {form.hasReservation && (
+              <Typography variant="body1">
+                {checkInText.hasReservation}
               </Typography>
             )}
-          </Stack>
-          {!form.isActive || form.occupied ? (
-            <Typography color="error" variant="h3">
-              {checkInText.unavailable}
-            </Typography>
-          ) : (
-            <form
-              action={(data) => {
-                markSubmitted();
-                if (photo) data.set("photo", photo, "plate.jpg");
-                startTransition(() => submit(data));
-              }}
-            >
-              <Stack spacing={3}>
-                {form.hasReservation && (
-                  <Typography variant="body1">
-                    {checkInText.hasReservation}
-                  </Typography>
-                )}
-                <VehicleIdentityFields
-                  capture={capture}
+            <InfoCard>
+              <VehicleIdentityFields
+                capture={capture}
+                disabled={isPending}
+                phone={phone}
+                onPhoneChange={setPhone}
+                purpose="checkin"
+                initialExpanded={initialIdentityExpanded}
+              />
+            </InfoCard>
+            <Stack spacing={1}>
+              <Typography component="h3" variant="h6">
+                {checkInText.billingType}
+              </Typography>
+              <ChoiceButtonGroup
+                options={allowedBilling.map((value) => ({
+                  value,
+                  label: billingTypeLabels[value],
+                }))}
+                value={billingType}
+                onChange={setBillingType}
+                disabled={isPending}
+              />
+            </Stack>
+            {isPrivate && (
+              <Stack spacing={1}>
+                <Typography component="h3" variant="h6">
+                  {checkInText.borrowDuration}
+                </Typography>
+                <ChoiceButtonGroup<10 | 30>
+                  options={([10, 30] as const).map((value) => ({
+                    value,
+                    label: value + " " + checkInText.minuteUnit,
+                  }))}
+                  value={borrowMinutes}
+                  onChange={setBorrowMinutes}
                   disabled={isPending}
-                  phone={phone}
-                  onPhoneChange={setPhone}
-                  purpose="checkin"
                 />
-                <Stack spacing={1.5}>
+              </Stack>
+            )}
+            {isHotel && (
+              <>
+                <Stack spacing={1}>
                   <Typography component="h3" variant="h6">
-                    {checkInText.billingType}
+                    {checkInText.days}
                   </Typography>
-                  <ChoiceButtonGroup
-                    options={allowedBilling.map((value) => ({
-                      value,
-                      label: billingTypeLabels[value],
-                    }))}
-                    value={billingType}
-                    onChange={setBillingType}
+                  <DayStepper
+                    value={days}
+                    min={1}
+                    max={30}
+                    onChange={setHotelDays}
                     disabled={isPending}
-                    columns={
-                      allowedBilling.length === 4 ? 2 : allowedBilling.length
-                    }
                   />
                 </Stack>
-                {isPrivate && (
-                  <Stack spacing={1.5}>
-                    <Typography component="h3" variant="h6">
-                      {checkInText.borrowDuration}
-                    </Typography>
-                    <ChoiceButtonGroup<10 | 30>
-                      options={([10, 30] as const).map((value) => ({
-                        value,
-                        label: value + " " + checkInText.minuteUnit,
-                      }))}
-                      value={borrowMinutes}
-                      onChange={setBorrowMinutes}
-                      disabled={isPending}
-                    />
-                  </Stack>
+                {validDays && (
+                  <NoticeBox
+                    title={paidUntil && checkInText.paidUntil + " " + paidUntil}
+                  >
+                    {checkInText.suggestedAmount}：
+                    {(suggestedCents / 100).toFixed(2)} 元
+                  </NoticeBox>
                 )}
-                {isHotel && (
-                  <>
-                    <Stack spacing={1.5}>
-                      <Typography component="h3" variant="h6">
-                        {checkInText.days}
-                      </Typography>
-                      <ChoiceButtonGroup
-                        options={[1, 2, 3, 0].map((value) => ({
-                          value,
-                          label: value
-                            ? value + " " + checkInText.dayUnit
-                            : checkInText.customDays,
-                        }))}
-                        value={customDays ? 0 : days}
-                        onChange={(value) =>
-                          setHotelDays(value || days, value === 0)
-                        }
-                        disabled={isPending}
-                      />
-                      {customDays && (
-                        <TextField
-                          fullWidth
-                          label={checkInText.days}
-                          onChange={(event) =>
-                            setHotelDays(Number(event.target.value), true)
-                          }
-                          slotProps={{
-                            htmlInput: {
-                              min: 1,
-                              max: 30,
-                              inputMode: "numeric",
-                            },
-                          }}
-                          type="number"
-                          value={days}
-                        />
-                      )}
-                      <NoticeBox
-                        title={
-                          paidUntil && checkInText.paidUntil + " " + paidUntil
-                        }
-                      >
-                        {checkInText.suggestedAmount}：
-                        {(suggestedCents / 100).toFixed(2)} 元
-                      </NoticeBox>
-                    </Stack>
-                    <Stack spacing={1.5}>
-                      <Typography component="h3" variant="h6">
-                        {checkInText.paymentMethod}
-                      </Typography>
-                      <PaymentMethodChoices
-                        value={method}
-                        onChange={setMethod}
-                        disabled={isPending}
-                      />
-                      <TextField
-                        fullWidth
-                        label={checkInText.receivedAmount}
-                        onChange={(event) => setAmountYuan(event.target.value)}
-                        slotProps={{ htmlInput: { inputMode: "decimal" } }}
-                        type="text"
-                        value={amountYuan}
-                      />
-                    </Stack>
-                  </>
-                )}
-                <input name="slotCode" type="hidden" value={form.code} />
-                <input name="billingType" type="hidden" value={billingType} />
-                {isHotel && (
-                  <>
-                    <input name="days" type="hidden" value={days} />
-                    <input
-                      name="paymentMethod"
-                      type="hidden"
-                      value={method ?? ""}
-                    />
-                    <input name="amountYuan" type="hidden" value={amountYuan} />
-                  </>
-                )}
-                {isPrivate && borrowMinutes && (
-                  <input
-                    name="borrowMinutes"
-                    type="hidden"
-                    value={borrowMinutes}
-                  />
-                )}
-                <Button
-                  disabled={!canSubmit}
-                  fullWidth
-                  size="large"
-                  sx={{ minHeight: designTokens.size.primaryActionHeight }}
-                  type="submit"
-                  variant="contained"
-                >
-                  {isPending && (
-                    <CircularProgress
-                      color="inherit"
-                      size={24}
-                      sx={{ mr: 1 }}
-                    />
-                  )}
-                  {isPending ? checkInText.submitting : checkInText.submit}
-                </Button>
-              </Stack>
-            </form>
-          )}
-        </Stack>
+                <PaymentAmountField
+                  value={amountYuan}
+                  onChange={setAmountYuan}
+                  disabled={isPending}
+                  label={checkInText.receivedAmount}
+                />
+              </>
+            )}
+            <input name="slotCode" type="hidden" value={form.code} />
+            <input name="billingType" type="hidden" value={billingType} />
+            {isHotel && (
+              <>
+                <input name="days" type="hidden" value={days} />
+                <input name="amountYuan" type="hidden" value={amountYuan} />
+              </>
+            )}
+            {isPrivate && borrowMinutes && (
+              <input
+                name="borrowMinutes"
+                type="hidden"
+                value={borrowMinutes}
+              />
+            )}
+          </Stack>
+        </form>
       )}
       <FailureFeedbackDialog state={state} />
-    </>
+    </PageShell>
   );
 }
