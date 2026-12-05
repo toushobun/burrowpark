@@ -37,10 +37,11 @@ export async function recordsCorrectionAction(
         plate: data.get("plate"),
       });
     } else if (operation === "payment") {
+      const method = data.get("method");
       await service.correctPayment({
         paymentId: data.get("paymentId"),
         amountYuan: data.get("amountYuan"),
-        method: data.get("method"),
+        method: method === "" ? null : method,
       });
     } else if (operation === "delete") {
       await service.deletePayment({ paymentId: data.get("paymentId") });

@@ -38,6 +38,7 @@ import {
 } from "../schema";
 
 import type {
+  MonthlyPayment,
   MonthlyPaymentSummary,
   ParkingBillingType,
   ParkingPricingSettings,
@@ -131,7 +132,6 @@ export type CheckInFormData = {
 
 export type SlotOperationView = {
   detail: SlotDetail;
-  checkIn: CheckInFormData | null;
   checkOut: CheckOutFormData | null;
   renew: RenewFormData | null;
 };
@@ -186,7 +186,7 @@ export type MonthlyStats = MonthlyPaymentSummary & {
     slotName: string;
     customer: string;
     amountCents: number;
-    method: keyof MonthlyPaymentSummary["byMethod"];
+    method: MonthlyPayment["method"];
   }[];
 };
 
@@ -699,7 +699,6 @@ export function createParkingService(
           paidUntil,
           borrowMinutes: value.borrowMinutes ?? null,
           amountCents,
-          paymentMethod: hotel ? value.paymentMethod! : null,
         });
       } catch (error) {
         // 业务冲突明确表示未写入；未知数据库异常可能已提交，保留照片避免破坏记录。
@@ -1182,9 +1181,6 @@ export function createParkingService(
       return Promise.all(
         assembleSlotFacts(facts).map(async (match) => ({
           detail: await buildSlotDetail(match, now, repository),
-          checkIn: match.slot.is_active
-            ? buildCheckInForm(match, pricing, now)
-            : null,
           checkOut: buildCheckOutForm(match, pricing, now),
           renew: buildRenewForm(match, pricing),
         })),

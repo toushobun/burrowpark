@@ -162,10 +162,9 @@ describe("createParkingService", () => {
     expect(repository.getPricingSettings).toHaveBeenCalledOnce();
     expect(views[0].detail.presentVehicle?.plate).toBe("粤B12345");
     expect(views[0].checkOut?.sessionId).toBe("session-1");
-    expect(views[0].checkIn?.pricing.hourly_price_cents).toBe(500);
+    expect(views[0]).not.toHaveProperty("checkIn");
     expect(views[1]).toMatchObject({
       detail: { isActive: false, presentVehicle: null },
-      checkIn: null,
       checkOut: null,
       renew: null,
     });
@@ -504,7 +503,7 @@ describe("createParkingService", () => {
     expect(repository.getPhotoSignedUrl).not.toHaveBeenCalled();
   });
 
-  it("酒店客计算交到时间并把元精确转成分", async () => {
+  it("长时停不区分收款方式，计算交到时间并把元精确转成分", async () => {
     const { service, repository } = makeService(makeRows());
     const result = await service.checkIn(
       {
@@ -513,7 +512,6 @@ describe("createParkingService", () => {
         billingType: "hotel_daily",
         days: 2,
         amountYuan: "59.05",
-        paymentMethod: "wechat",
       },
       now,
     );
@@ -526,7 +524,6 @@ describe("createParkingService", () => {
       paidUntil: "2026-11-21T04:00:00.000Z",
       borrowMinutes: null,
       amountCents: 5905,
-      paymentMethod: "wechat",
     });
   });
 
@@ -544,7 +541,6 @@ describe("createParkingService", () => {
         billingType: "hourly",
         paidUntil: null,
         amountCents: null,
-        paymentMethod: null,
         borrowMinutes: null,
       }),
     );
@@ -578,12 +574,11 @@ describe("createParkingService", () => {
     expect(repository.checkInVehicle).toHaveBeenCalledWith(
       expect.objectContaining({
         billingType: "lease",
-        paymentMethod: null,
       }),
     );
   });
 
-  it("拒绝缺失收款方式、非法天数和负金额", async () => {
+  it("拒绝缺失实收金额、非法天数和负金额", async () => {
     const { service, repository } = makeService(makeRows());
     await expect(
       service.checkIn(
@@ -592,7 +587,6 @@ describe("createParkingService", () => {
           plate: "粤B12345",
           billingType: "hotel_daily",
           days: 1,
-          amountYuan: "30.00",
         },
         now,
       ),
@@ -605,7 +599,6 @@ describe("createParkingService", () => {
           billingType: "hotel_daily",
           days: 31,
           amountYuan: "30.00",
-          paymentMethod: "cash",
         },
         now,
       ),
@@ -618,7 +611,6 @@ describe("createParkingService", () => {
           billingType: "hotel_daily",
           days: 1,
           amountYuan: "-1",
-          paymentMethod: "cash",
         },
         now,
       ),
@@ -1413,7 +1405,7 @@ describe("月统计 Service", () => {
     expect(await service.getMonthlyStats("2026-11")).toEqual({
       totalCents: 0,
       entryCount: 0,
-      byMethod: { wechat: 0, alipay: 0, cash: 0 },
+      byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 0 },
       byBillingType: { hotel_daily: 0, hourly: 0, lease: 0, free: 0 },
       payments: [],
     });
@@ -1555,6 +1547,12 @@ describe("记录查询与更正", () => {
       value.paymentId,
       301,
       "cash",
+    );
+    await service.correctPayment({ ...value, method: null });
+    expect(repository.correctPayment).toHaveBeenLastCalledWith(
+      value.paymentId,
+      301,
+      null,
     );
     await expect(
       service.correctPayment({ ...value, amountYuan: "0" }),

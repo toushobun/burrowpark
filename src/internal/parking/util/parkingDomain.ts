@@ -102,13 +102,13 @@ export const summarizeMonthlyPayments = (
 ): MonthlyPaymentSummary => {
   const result: MonthlyPaymentSummary = {
     totalCents: 0,
-    byMethod: { wechat: 0, alipay: 0, cash: 0 },
+    byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 0 },
     byBillingType: { hotel_daily: 0, hourly: 0, lease: 0, free: 0 },
   };
 
   for (const payment of rows) {
     result.totalCents += payment.amountCents;
-    result.byMethod[payment.method] += payment.amountCents;
+    result.byMethod[payment.method ?? "unspecified"] += payment.amountCents;
     const billingType = payment.leaseId ? "lease" : payment.billingType;
     if (billingType) result.byBillingType[billingType] += payment.amountCents;
   }

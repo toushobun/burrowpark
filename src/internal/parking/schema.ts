@@ -68,11 +68,11 @@ export const checkInInputSchema = z
         message: parkingMessages.invalidDays,
       });
     }
-    if (hotel && (!value.paymentMethod || !value.amountYuan)) {
+    if (hotel && !value.amountYuan) {
       ctx.addIssue({
         code: "custom",
-        path: ["paymentMethod"],
-        message: parkingMessages.paymentRequired,
+        path: ["amountYuan"],
+        message: parkingMessages.invalidAmount,
       });
     }
     if (
@@ -425,7 +425,7 @@ export const recordPlateCorrectionSchema = z.object({
 export const recordPaymentCorrectionSchema = z.object({
   paymentId: z.string().uuid(),
   amountYuan: amountSchema,
-  method: paymentMethodSchema,
+  method: paymentMethodSchema.nullable(),
 });
 export const recordPaymentDeletionSchema = z.object({
   paymentId: z.string().uuid(),

@@ -16,6 +16,7 @@ type Props = {
   disabled: boolean;
   purpose: "checkin" | "edit";
   existingPhotoUrl?: string | null;
+  initialExpanded?: boolean;
 };
 
 export function VehicleIdentityFields({
@@ -25,26 +26,32 @@ export function VehicleIdentityFields({
   disabled,
   purpose,
   existingPhotoUrl,
+  initialExpanded,
 }: Props) {
+  const phoneField = (
+    <TextField
+      fullWidth
+      label={commonText.phone}
+      name="phone"
+      type="tel"
+      disabled={disabled}
+      value={phone}
+      onChange={(event) => onPhoneChange(event.target.value)}
+      slotProps={{ htmlInput: { maxLength: 21, inputMode: "tel" } }}
+    />
+  );
   return (
-    <Stack spacing={1.5}>
+    <Stack spacing={purpose === "checkin" ? 0.5 : 1.5}>
       <PlatePhotoInput
         capture={capture}
         disabled={disabled}
         label={checkInText.plate}
         purpose={purpose}
         existingPhotoUrl={existingPhotoUrl}
+        additionalFields={purpose === "checkin" ? phoneField : undefined}
+        initialExpanded={initialExpanded}
       />
-      <TextField
-        fullWidth
-        label={commonText.phone}
-        name="phone"
-        type="tel"
-        disabled={disabled}
-        value={phone}
-        onChange={(event) => onPhoneChange(event.target.value)}
-        slotProps={{ htmlInput: { maxLength: 21, inputMode: "tel" } }}
-      />
+      {purpose === "edit" && phoneField}
     </Stack>
   );
 }

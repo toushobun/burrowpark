@@ -1,8 +1,8 @@
 import type { ParkingBillingType } from "internal/parking";
 
 export const billingTypeLabels: Record<ParkingBillingType, string> = {
-  hotel_daily: "酒店客",
-  hourly: "临停",
+  hotel_daily: "长时停",
+  hourly: "临时停",
   lease: "长租",
   free: "免费",
 };

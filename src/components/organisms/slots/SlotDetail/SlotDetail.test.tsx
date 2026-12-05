@@ -105,7 +105,7 @@ describe("SlotDetail", () => {
     expectActions(["登记进场"]);
   });
 
-  it("酒店客快到期展示车牌、交到时间和续费离场", () => {
+  it("长时停快到期展示车牌、交到时间和续费离场", () => {
     renderDetail({
       ...hotelExpiringDetail,
       presentVehicle: {
@@ -114,7 +114,7 @@ describe("SlotDetail", () => {
       },
     });
     expect(screen.getByText("粤B·12345")).toBeInTheDocument();
-    expect(screen.getByText("酒店客")).toBeInTheDocument();
+    expect(screen.getByText("长时停")).toBeInTheDocument();
     expect(screen.getByText("11月19日 12:00")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "进场照片" })).toHaveAttribute(
       "src",
@@ -141,7 +141,7 @@ describe("SlotDetail", () => {
     expectActions(["离场"]);
   });
 
-  it("临停和免费有车时只显示离场与已停时间", () => {
+  it("临时停和免费有车时只显示离场与已停时间", () => {
     const billingTypes = ["hourly", "free"] as const;
     for (const billingType of billingTypes) {
       const { unmount } = renderDetail({
@@ -151,7 +151,7 @@ describe("SlotDetail", () => {
       expect(screen.getByText("已停")).toBeInTheDocument();
       expect(screen.getByText("2 小时 15 分")).toBeInTheDocument();
       expect(
-        screen.getByText(billingType === "hourly" ? "临停" : "免费"),
+        screen.getByText(billingType === "hourly" ? "临时停" : "免费"),
       ).toBeInTheDocument();
       expectActions(["离场"]);
       unmount();
@@ -232,7 +232,7 @@ describe("SlotDetail", () => {
     expectActions(["再借 10 分钟", "离场"]);
   });
 
-  it("普通酒店客逾期时不出现私人位借用按钮", () => {
+  it("普通长时停逾期时不出现私人位借用按钮", () => {
     renderDetail({ ...hotelExpiringDetail, status: "overdue" });
     expectActions(["续费", "离场"]);
   });
@@ -283,16 +283,20 @@ describe("SlotDetail", () => {
         detail={emptyDetail}
         display={detailDisplay}
         modalForms={{
-          "check-in": <div>登记表单</div>,
           "lease/new": <div>长租表单</div>,
         }}
       />,
     );
 
-    fireEvent.click(screen.getByRole("link", { name: "登记进场" }));
-    expect(screen.getByText("登记表单")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "登记进场" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "返回上一步" }));
+    const checkInLink = screen.getByRole("link", { name: "登记进场" });
+    expect(checkInLink).toHaveAttribute("href", "/slots/7/check-in");
+    // 阻止测试环境真正导航，仍让组件的点击处理完整执行。
+    document.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
+    fireEvent.click(checkInLink);
+    expect(screen.queryByRole("button", { name: "返回上一步" })).toBeNull();
+    expect(screen.getByRole("link", { name: "设为长租" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "预留" }));
     expect(screen.getByRole("textbox", { name: "预留人" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "设为长租" })).toBeNull();

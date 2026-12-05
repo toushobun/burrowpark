@@ -540,8 +540,18 @@ describe("月收款整数聚合", () => {
   it("没有收款时全部分类显示零", () => {
     expect(summarizeMonthlyPayments([])).toEqual({
       totalCents: 0,
-      byMethod: { wechat: 0, alipay: 0, cash: 0 },
+      byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 0 },
       byBillingType: { hotel_daily: 0, hourly: 0, lease: 0, free: 0 },
+    });
+  });
+
+  it("未区分收款方式的金额单独汇总", () => {
+    expect(
+      summarizeMonthlyPayments([payment({ amountCents: 3000, method: null })]),
+    ).toMatchObject({
+      totalCents: 3000,
+      byMethod: { wechat: 0, alipay: 0, cash: 0, unspecified: 3000 },
+      byBillingType: { hotel_daily: 3000 },
     });
   });
 
@@ -555,7 +565,7 @@ describe("月收款整数聚合", () => {
       ]),
     ).toEqual({
       totalCents: 607,
-      byMethod: { wechat: 101, alipay: 202, cash: 304 },
+      byMethod: { wechat: 101, alipay: 202, cash: 304, unspecified: 0 },
       byBillingType: { hotel_daily: 101, hourly: 202, lease: 303, free: 1 },
     });
   });

@@ -37,11 +37,22 @@ describe("MonthlyStats", () => {
     renderPhone(emptyStats);
     expect(screen.getAllByText("0.00 元").length).toBeGreaterThan(0);
     expect(screen.getByText("这个月还没有收款")).toBeInTheDocument();
-    for (const method of ["微信", "支付宝", "现金"]) {
+    for (const method of ["微信", "支付宝", "现金", "未区分"]) {
       expect(screen.getByText(method).parentElement).toHaveTextContent(
         "0.00 元",
       );
     }
+  });
+
+  it("未区分收款计入统计并显示在明细", () => {
+    renderPhone({
+      ...populatedStats,
+      byMethod: { ...populatedStats.byMethod, unspecified: 3000 },
+      payments: [{ ...populatedStats.payments[0], method: null }],
+    });
+    const rows = screen.getAllByText("未区分");
+    expect(rows[0].parentElement).toHaveTextContent("30.00 元");
+    expect(rows).toHaveLength(2);
   });
 
   it("390px 当前月份不显示下个月入口", () => {

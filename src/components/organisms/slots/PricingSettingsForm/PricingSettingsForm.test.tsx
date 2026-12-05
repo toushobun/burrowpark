@@ -26,10 +26,10 @@ describe("PricingSettingsForm", () => {
   it("390px 显示当前四项值和动态说明", () => {
     mount();
     expect(
-      screen.getByRole("textbox", { name: "酒店客每天（元）" }),
+      screen.getByRole("textbox", { name: "长时停每天（元）" }),
     ).toHaveValue("30.00");
     expect(
-      screen.getByRole("textbox", { name: "临停每小时（元）" }),
+      screen.getByRole("textbox", { name: "临时停每小时（元）" }),
     ).toHaveValue("5.00");
     expect(
       screen.getByText("凌晨 6 点前进场，按前一天算，第二天 12 点前离场"),

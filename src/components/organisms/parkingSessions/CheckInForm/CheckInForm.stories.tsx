@@ -33,7 +33,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <Box sx={{ maxWidth: "100%", px: 2, width: 393 }}>
+      <Box sx={{ maxWidth: "100%", width: 390, minHeight: 844 }}>
         <Story />
       </Box>
     ),
@@ -46,6 +46,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const EmptySlot: Story = {};
+export const IdentityExpanded: Story = {
+  args: { initialIdentityExpanded: true },
+};
+export const Hourly: Story = {
+  args: { initialBillingType: "hourly" },
+};
 export const PrivateSlot: Story = {
   args: { form: { ...empty, kind: "private", name: "7号", code: "7" } },
 };

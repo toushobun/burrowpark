@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 
-import { paymentMethodLabels } from "config/checkInText";
+import { checkInText, paymentMethodLabels } from "config/checkInText";
 import { commonText } from "config/commonText";
 import { recordsText as text } from "config/recordsText";
 import { billingTypeLabels } from "config/slotDetailText";
@@ -30,13 +30,15 @@ import { RecordDatePicker } from "organisms/parkingSessions/RecordDatePicker/Rec
 import { designTokens } from "theme/designTokens";
 import type { ActionState } from "types/actions";
 
+type PaymentMethod = keyof typeof paymentMethodLabels;
+
 type Change =
   | { operation: "plate"; sessionId: string; before: string }
   | {
       operation: "payment";
       paymentId: string;
       amount: number;
-      method: "wechat" | "alipay" | "cash";
+      method: PaymentMethod | null;
     }
   | { operation: "delete"; paymentId: string; amount: number };
 
@@ -80,7 +82,7 @@ export function RecordsView({
   const [change, setChange] = useState<Change | null>(null);
   const [newPlate, setNewPlate] = useState("");
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<"wechat" | "alipay" | "cash">("cash");
+  const [method, setMethod] = useState<PaymentMethod | "">("");
   const [state, submit, pending] = useActionState(
     async (previous: ActionState, data: FormData) => {
       const result = await action(previous, data);
@@ -110,7 +112,7 @@ export function RecordsView({
               method: payment.method,
             });
             setAmount(money(payment.amount_cents));
-            setMethod(payment.method);
+            setMethod(payment.method ?? "");
           }}
         >
           {text.correctAmount}
@@ -140,8 +142,8 @@ export function RecordsView({
       <Stack key={payment.id} spacing={0.5} sx={{ py: 1 }}>
         <Typography variant="body1">
           {formatBusinessDateTime(payment.paid_at)} ·{" "}
-          {text.purpose[payment.purpose]} · {money(payment.amount_cents)} 元 ·{" "}
-          {paymentMethodLabels[payment.method]}
+          {text.purpose[payment.purpose]} · {money(payment.amount_cents)} 元
+          {payment.method && " · " + paymentMethodLabels[payment.method]}
         </Typography>
         {showActions && (
           <Stack direction="row" spacing={1}>
@@ -162,8 +164,12 @@ export function RecordsView({
         ? text.newAmount(
             money(change.amount),
             amount,
-            paymentMethodLabels[change.method],
-            paymentMethodLabels[method],
+            change.method === null
+              ? checkInText.unspecifiedMethod
+              : paymentMethodLabels[change.method],
+            method
+              ? paymentMethodLabels[method]
+              : checkInText.unspecifiedMethod,
           )
         : change?.operation === "delete"
           ? text.deletePayment(money(change.amount))
@@ -395,7 +401,16 @@ export function RecordsView({
                       setMethod(event.target.value as typeof method)
                     }
                     fullWidth
+                    slotProps={{
+                      select: { displayEmpty: true },
+                      inputLabel: { shrink: true },
+                    }}
                   >
+                    {change.method === null && (
+                      <MenuItem value="">
+                        {checkInText.unspecifiedMethod}
+                      </MenuItem>
+                    )}
                     {Object.entries(paymentMethodLabels).map(
                       ([value, label]) => (
                         <MenuItem key={value} value={value}>
