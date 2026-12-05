@@ -132,7 +132,6 @@ export type CheckInFormData = {
 
 export type SlotOperationView = {
   detail: SlotDetail;
-  checkIn: CheckInFormData | null;
   checkOut: CheckOutFormData | null;
   renew: RenewFormData | null;
 };
@@ -1182,9 +1181,6 @@ export function createParkingService(
       return Promise.all(
         assembleSlotFacts(facts).map(async (match) => ({
           detail: await buildSlotDetail(match, now, repository),
-          checkIn: match.slot.is_active
-            ? buildCheckInForm(match, pricing, now)
-            : null,
           checkOut: buildCheckOutForm(match, pricing, now),
           renew: buildRenewForm(match, pricing),
         })),

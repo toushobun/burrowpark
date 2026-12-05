@@ -122,7 +122,7 @@ export interface ParkingRepository {
   correctPayment(
     id: string,
     cents: number,
-    method: Enums<"payment_method">,
+    method: Enums<"payment_method"> | null,
   ): Promise<void>;
   deletePayment(id: string): Promise<void>;
   readMonthlyPayments(start: string, end: string): Promise<MonthlyPayment[]>;
@@ -562,7 +562,8 @@ export function createParkingRepository(
         const { error } = await supabase.rpc("correct_payment", {
           p_payment_id: id,
           p_amount_cents: cents,
-          p_method: method,
+          // 生成的 RPC 参数类型未表达 PostgreSQL 函数参数可空性。
+          p_method: method as Enums<"payment_method">,
         });
         if (error) throwMutationError("correctPayment", error);
       } catch (error) {

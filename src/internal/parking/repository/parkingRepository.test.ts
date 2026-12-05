@@ -227,6 +227,17 @@ const rpcInput = {
 };
 
 describe("ParkingRepository RPC", () => {
+  it("更正收款方式为未区分时向 RPC 传递 null", async () => {
+    const { client, rpc } = makeRpcClient({ data: null, error: null });
+    const id = "00000000-0000-4000-8000-000000000002";
+    await createParkingRepository(client, logger).correctPayment(id, 3200, null);
+    expect(rpc).toHaveBeenCalledWith("correct_payment", {
+      p_payment_id: id,
+      p_amount_cents: 3200,
+      p_method: null,
+    });
+  });
+
   it("登记 RPC 传入全部受控参数并返回新停车记录 id", async () => {
     const { client, rpc } = makeRpcClient({
       data: "00000000-0000-4000-8000-000000000001",

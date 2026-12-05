@@ -1,5 +1,11 @@
 import Box from "@mui/material/Box";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RecordsView } from "./RecordsView";
 import type { ActionState } from "types/actions";
@@ -105,18 +111,27 @@ describe("RecordsView", () => {
       fontSize: "18px",
     });
   });
-  it("未区分收款方式时记录不显示方式或多余分隔符", () => {
+  it("未区分收款不显示方式，可只改金额直接提交", async () => {
+    action.mockClear();
     mount(false, false, false, true);
     expect(screen.getByText(/预交 · 30.00 元$/)).toBeInTheDocument();
     expect(screen.queryByText(/未区分/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "改金额" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "确定" })).toBeDisabled();
-    fireEvent.mouseDown(
+    expect(
       within(dialog).getByRole("combobox", { name: "收款方式" }),
+    ).toHaveTextContent("未区分");
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "金额（元）" }),
+      { target: { value: "32.00" } },
     );
-    fireEvent.click(screen.getByRole("option", { name: "现金" }));
-    expect(within(dialog).getByRole("button", { name: "确定" })).toBeEnabled();
+    const confirm = within(dialog).getByRole("button", { name: "确定" });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    const data = action.mock.calls[0][1];
+    expect(data.get("amountYuan")).toBe("32.00");
+    expect(data.get("method")).toBe("");
   });
 
   it("无车牌的停车记录展示手机号并可补录车牌", () => {
@@ -207,6 +222,7 @@ describe("RecordsView", () => {
     fireEvent.mouseDown(
       within(dialog).getByRole("combobox", { name: "收款方式" }),
     );
+    expect(screen.queryByRole("option", { name: "未区分" })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: "微信" }));
     expect(dialog).toHaveTextContent("30.00 元（现金）改成 3.00 元（微信）");
   });

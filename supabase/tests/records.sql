@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(22);
 
 insert into public.slots(code,name,yard,kind,sort_order,is_active) values
  ('records-1','71号','outer','regular',701,true),
@@ -41,6 +41,12 @@ select lives_ok($$select public.correct_payment(
 select results_eq($$select amount_cents,method::text from public.payments
  where purpose='settlement'$$,$$select 100,'alipay'::text$$,
  '更正后其余收款事实不变');
+select lives_ok($$select public.correct_payment(
+ (select id from public.payments where purpose='prepay'),3200,null)$$,
+ '预交收款更正允许未区分方式');
+select results_eq($$select amount_cents,method::text from public.payments
+ where purpose='prepay'$$,$$select 3200,null::text$$,
+ '更正金额后收款方式为 null');
 select throws_ok($$select public.correct_payment(
  (select id from public.payments where purpose='settlement'),0,'cash')$$,
  'P0001','金额或收款方式无效','零金额被拒');

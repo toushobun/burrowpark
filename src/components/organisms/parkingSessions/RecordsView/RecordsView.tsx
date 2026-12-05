@@ -401,9 +401,13 @@ export function RecordsView({
                       setMethod(event.target.value as typeof method)
                     }
                     fullWidth
+                    slotProps={{
+                      select: { displayEmpty: true },
+                      inputLabel: { shrink: true },
+                    }}
                   >
-                    {method === "" && (
-                      <MenuItem value="" disabled>
+                    {change.method === null && (
+                      <MenuItem value="">
                         {checkInText.unspecifiedMethod}
                       </MenuItem>
                     )}
@@ -432,7 +436,7 @@ export function RecordsView({
             </Button>
             <Button
               sx={touch}
-              disabled={pending || (change?.operation === "payment" && !method)}
+              disabled={pending}
               type="submit"
               variant="contained"
             >

@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(50);
 
 -- 专用测试数据在事务内创建，不影响其他 pgTAP 文件。
 insert into public.slots (code, name, yard, kind, sort_order, is_active) values
@@ -62,17 +62,17 @@ select ok((select ps.lease_id = l.id from public.parking_sessions ps
 select lives_ok(
   $$select public.check_in_vehicle('test-ci-5', '粤B55555', 'hotel_daily',
     p_paid_until => now() + interval '1 day',
-    p_amount_cents => 3000)$,
-  '酒店客一次完成登记及预交');
+    p_amount_cents => 3000)$$,
+  '长时停一次完成登记及预交');
 select results_eq(
   $$select purpose::text, amount_cents, method::text from public.payments
     where session_id = (select id from public.parking_sessions
       where slot_code = 'test-ci-5')$$,
-  $values ('prepay'::text, 3000, null::text)$,
+  $$values ('prepay'::text, 3000, null::text)$$,
   '长时停收款用途、未区分方式和实收金额正确');
 select ok((select paid_until is not null from public.payments
   where session_id = (select id from public.parking_sessions
-    where slot_code = 'test-ci-5')), '酒店客预交记录包含交到时间');
+    where slot_code = 'test-ci-5')), '长时停预交记录包含交到时间');
 
 select ok((select closed_at is not null and outcome = 'arrived' and session_id is not null
   from public.reservations where slot_code = 'test-ci-5'),
@@ -119,6 +119,10 @@ select throws_ok(
   $$select public.check_in_vehicle('test-ci-6', '粤B60001', 'free',
     p_amount_cents => 200, p_payment_method => 'cash')$$,
   'P0001', '该计费方式不可预交收款', '临停免费不能携带收款字段');
+select throws_ok(
+  $$select public.check_in_vehicle('test-ci-6', '粤B60001', 'hourly',
+    p_payment_method => 'wechat')$$,
+  'P0001', '该计费方式不可预交收款', '临时停不能单独携带收款方式');
 select throws_ok(
   $$select public.check_in_vehicle('test-ci-9', '粤B99999', 'free')$$,
   'P0001', '车位不可用', '停用车位不能登记');

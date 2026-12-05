@@ -162,10 +162,9 @@ describe("createParkingService", () => {
     expect(repository.getPricingSettings).toHaveBeenCalledOnce();
     expect(views[0].detail.presentVehicle?.plate).toBe("粤B12345");
     expect(views[0].checkOut?.sessionId).toBe("session-1");
-    expect(views[0].checkIn?.pricing.hourly_price_cents).toBe(500);
+    expect(views[0]).not.toHaveProperty("checkIn");
     expect(views[1]).toMatchObject({
       detail: { isActive: false, presentVehicle: null },
-      checkIn: null,
       checkOut: null,
       renew: null,
     });
@@ -1548,6 +1547,12 @@ describe("记录查询与更正", () => {
       value.paymentId,
       301,
       "cash",
+    );
+    await service.correctPayment({ ...value, method: null });
+    expect(repository.correctPayment).toHaveBeenLastCalledWith(
+      value.paymentId,
+      301,
+      null,
     );
     await expect(
       service.correctPayment({ ...value, amountYuan: "0" }),

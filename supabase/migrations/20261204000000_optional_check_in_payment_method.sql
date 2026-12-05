@@ -154,3 +154,23 @@ exception when unique_violation then
   end if;
 end;
 $$;
+
+-- 记录更正允许保留未区分收款方式。
+create or replace function public.correct_payment(
+  p_payment_id uuid, p_amount_cents int, p_method public.payment_method
+) returns void language plpgsql security invoker set search_path = ''
+as $$
+begin
+  if not public.is_family_account() then
+    raise exception '无权操作' using errcode='42501',detail='FAMILY_REQUIRED';
+  end if;
+  if p_payment_id is null or p_amount_cents is null or p_amount_cents <= 0 then
+    raise exception '金额或收款方式无效' using errcode='P0001',detail='INVALID_INPUT';
+  end if;
+  update public.payments set amount_cents=p_amount_cents,method=p_method
+    where id=p_payment_id;
+  if not found then
+    raise exception '收款不存在' using errcode='P0001',detail='PAYMENT_UNAVAILABLE';
+  end if;
+end;
+$$;

@@ -425,7 +425,7 @@ export const recordPlateCorrectionSchema = z.object({
 export const recordPaymentCorrectionSchema = z.object({
   paymentId: z.string().uuid(),
   amountYuan: amountSchema,
-  method: paymentMethodSchema,
+  method: paymentMethodSchema.nullable(),
 });
 export const recordPaymentDeletionSchema = z.object({
   paymentId: z.string().uuid(),
